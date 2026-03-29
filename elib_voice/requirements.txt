@@ -1,0 +1,63 @@
+# ══════════════════════════════════════════════════════════════
+# E-lib Voice — Python dependencies
+# Install order: see INSTALL_WINDOWS.md for step-by-step guide
+# ══════════════════════════════════════════════════════════════
+
+# ── Core setup (upgrade these first) ─────────────────────────
+setuptools>=69.0.0
+wheel>=0.42.0
+
+# ── Django ────────────────────────────────────────────────────
+Django==4.2.16
+djangorestframework==3.15.2
+djangorestframework-simplejwt==5.3.1
+django-cors-headers==4.4.0
+Pillow==10.4.0
+python-dotenv==1.0.1
+
+# ── MySQL driver (choose one) ─────────────────────────────────
+# Option A — mysqlclient (needs C compiler on Windows):
+#   pip install mysqlclient
+# Option B — PyMySQL (pure Python, easier on Windows) ✅:
+#   pip install PyMySQL
+# Both are already supported in elib_voice/__init__.py
+
+# ── Speech-to-Text (choose one — auto-detected by the app) ───
+# Option 1 — faster-whisper ✅ RECOMMENDED (fast, no build issues)
+#   pip install faster-whisper
+# Option 2 — openai-whisper (original, may need ffmpeg on Windows)
+#   pip install openai-whisper
+# Option 3 — SpeechRecognition (uses Google API, needs internet)
+#   pip install SpeechRecognition
+
+# ── Speaker Recognition ───────────────────────────────────────
+resemblyzer==0.1.1.post1
+
+# ── Text-to-Speech ────────────────────────────────────────────
+gTTS==2.5.1
+
+# ── NLP / AI ──────────────────────────────────────────────────
+scikit-learn==1.5.1
+numpy==1.26.4
+sentence-transformers==3.0.1
+spacy==3.7.5
+
+# ── PDF Processing ────────────────────────────────────────────
+PyMuPDF==1.24.9
+
+# ── Vector Database (Chatbot RAG) ────────────────────────────
+pinecone-client==3.2.2
+
+# ── HTTP client (OpenRouter calls) ───────────────────────────
+requests==2.32.3
+
+# ── Utilities ─────────────────────────────────────────────────
+python-slugify==8.0.4
+
+# Audio conversion (WebM → WAV)
+pydub==0.25.1
+
+# Noise suppression (best quality — spectral gating)
+# pip install noisereduce soundfile
+noisereduce==3.0.2
+soundfile==0.12.1
