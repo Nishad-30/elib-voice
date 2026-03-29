@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}E-lib Voice{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { background:#0a0e1a; color:#f1f5f9; font-family:'Segoe UI',sans-serif; }
+    ::-webkit-scrollbar{width:6px}::-webkit-scrollbar-track{background:#111827}::-webkit-scrollbar-thumb{background:#374151;border-radius:3px}
+    .glass{background:rgba(17,24,39,0.8);backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,0.08)}
+    .btn-primary{background:#06b6d4;color:#fff;padding:.6rem 1.4rem;border-radius:.5rem;font-weight:600;transition:all .2s}
+    .btn-primary:hover{background:#0891b2;transform:translateY(-1px)}
+    .btn-ghost{background:transparent;color:#94a3b8;padding:.6rem 1.4rem;border-radius:.5rem;border:1px solid #374151;transition:all .2s}
+    .btn-ghost:hover{border-color:#06b6d4;color:#22d3ee}
+    .input-field{width:100%;background:#1f2937;border:1px solid #374151;border-radius:.5rem;padding:.75rem 1rem;color:#f1f5f9;outline:none;transition:border .2s}
+    .input-field:focus{border-color:#06b6d4}
+    .card{background:#111827;border:1px solid #1f2937;border-radius:.75rem;overflow:hidden;transition:all .25s}
+    .card:hover{border-color:#374151;transform:translateY(-2px)}
+
+    /* ── Voice bot widget ─────────────────────────────────── */
+    #vb-widget {
+      position: fixed;
+      bottom: 1.5rem;
+      right:  1.5rem;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: .5rem;
+      pointer-events: none;
+    }
+    #vb-widget > * { pointer-events: auto; }
+
+    /* Waveform bars */
+    .vb-bar {
+      width: 3px;
+      height: 4px;
+      background: #22d3ee;
+      border-radius: 9999px;
+      transition: height 0.06s ease;
+    }
+
+    /* Mic button ring pulse */
+    @keyframes vb-ring {
+      0%   { box-shadow: 0 0 0 0   rgba(6,182,212,.5); }
+      70%  { box-shadow: 0 0 0 12px rgba(6,182,212,0);  }
+      100% { box-shadow: 0 0 0 0   rgba(6,182,212,0);  }
+    }
+    #vb-mic-btn.ring-4 { animation: vb-ring 1.2s infinite; }
+  </style>
+  <link rel="icon" type="image/x-icon"    href="/favicon.ico"/>
+  <link rel="icon" type="image/svg+xml"   href="/static/assets/favicon.svg"/>
+  {% block extra_head %}{% endblock %}
+</head>
+<body data-page="{% block page_id %}{% endblock %}">
+
+  {% block navbar %}
+  <nav class="glass fixed top-0 left-0 right-0 z-50 px-6 py-4 flex items-center justify-between">
+    <a href="/" class="flex items-center gap-2 text-cyan-400 font-bold text-xl">
+      <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+        <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+      </svg>
+      E-lib Voice
+    </a>
+    {% block nav_links %}{% endblock %}
+  </nav>
+  {% endblock %}
+
+  <main class="{% block main_class %}pt-20{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ════════════════════════════════════════════════════════
+       VOICE BOT WIDGET
+       ════════════════════════════════════════════════════════ -->
+  <div id="vb-widget">
+
+    <!-- Toast notification -->
+    <div id="vb-toast"
+      class="glass text-sm text-white px-3 py-2 rounded-xl opacity-0 transition-opacity duration-500 max-w-xs text-center"
+    ></div>
+
+    <!-- Transcript bubble (shows what was heard) -->
+    <div id="vb-transcript-bubble"
+      class="hidden glass rounded-2xl rounded-br-sm px-4 py-2 max-w-[260px] text-sm text-gray-200 text-right"
+    ></div>
+
+    <!-- Response bubble (shows what bot said) -->
+    <div id="vb-response-bubble"
+      class="hidden glass rounded-2xl rounded-br-sm px-4 py-2 max-w-[260px] text-sm text-cyan-300 text-right"
+    ></div>
+
+    <!-- Waveform + state panel -->
+    <div class="glass rounded-2xl px-4 py-3 flex flex-col items-center gap-2 min-w-[200px]">
+
+      <!-- Waveform bars (shown while listening) -->
+      <div id="vb-wave-wrap" class="hidden flex items-end gap-1 h-10">
+        <div class="vb-bar"></div>
+        <div class="vb-bar"></div>
+        <div class="vb-bar"></div>
+        <div class="vb-bar"></div>
+        <div class="vb-bar"></div>
+        <div class="vb-bar"></div>
+        <div class="vb-bar"></div>
+        <div class="vb-bar"></div>
+        <div class="vb-bar"></div>
+        <div class="vb-bar"></div>
+        <div class="vb-bar"></div>
+        <div class="vb-bar"></div>
+      </div>
+
+      <!-- Thinking indicator -->
+      <div id="vb-thinking" class="hidden flex items-center gap-1.5">
+        <div class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce" style="animation-delay:0ms"></div>
+        <div class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce" style="animation-delay:120ms"></div>
+        <div class="w-1.5 h-1.5 rounded-full bg-purple-400 animate-bounce" style="animation-delay:240ms"></div>
+      </div>
+
+      <!-- Mic button + label row -->
+      <div class="flex items-center gap-3">
+        <button id="vb-mic-btn"
+          class="w-12 h-12 rounded-full bg-gray-700 flex items-center justify-center transition-all duration-200 hover:scale-105 focus:outline-none"
+          title="Click to speak">
+          <!-- Mic icon -->
+          <svg id="vb-mic-icon" class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+          </svg>
+        </button>
+        <span id="vb-state-label" class="text-xs text-gray-400">Click to speak</span>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/static/js/auth.js"></script>
+  <script src="/static/js/voice_bot.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

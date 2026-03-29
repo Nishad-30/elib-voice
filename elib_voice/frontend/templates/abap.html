@@ -1,0 +1,419 @@
+{% extends "admin_base.html" %}
+{% block title %}Manage Books — Admin{% endblock %}
+{% block page_id %}abap{% endblock %}
+{% block nav_books %}active{% endblock %}
+{% block page_title %}Manage Books{% endblock %}
+{% block page_subtitle %}Add, edit, and manage your library collection{% endblock %}
+
+{% block content %}
+<!-- Tabs -->
+<div class="flex gap-1 mb-6 glass rounded-xl p-1 w-fit">
+  <button id="tab-list" onclick="showTab('list')" class="tab-btn px-5 py-2 rounded-lg text-sm font-medium transition-all bg-cyan-500/20 text-cyan-400">All Books</button>
+  <button id="tab-add"  onclick="showTab('add')"  class="tab-btn px-5 py-2 rounded-lg text-sm font-medium transition-all text-gray-400 hover:text-white">+ Add New Book</button>
+</div>
+
+<!-- ── Tab: All Books ──────────────────────────────────────── -->
+<div id="panel-list">
+  <!-- Search + filters bar -->
+  <div class="flex flex-wrap gap-3 mb-4">
+    <input id="book-search" type="text" placeholder="Search by title or author…"
+      oninput="filterBooks()" class="input-field max-w-xs"/>
+    <select id="book-filter-status" onchange="filterBooks()" class="input-field w-40">
+      <option value="">All Status</option>
+      <option value="available">Available</option>
+      <option value="hidden">Hidden</option>
+      <option value="processing">Processing</option>
+    </select>
+    <select id="book-filter-genre" onchange="filterBooks()" class="input-field w-44">
+      <option value="">All Genres</option>
+    </select>
+  </div>
+
+  <!-- Books table -->
+  <div class="glass rounded-xl overflow-hidden">
+    <table>
+      <thead>
+        <tr>
+          <th class="w-12"></th>
+          <th>Title</th>
+          <th>Author</th>
+          <th>Genre</th>
+          <th>Pages</th>
+          <th>Rating</th>
+          <th>Status</th>
+          <th>PDF</th>
+          <th class="w-28">Actions</th>
+        </tr>
+      </thead>
+      <tbody id="books-table">
+        <tr><td colspan="9" class="text-center text-gray-500 py-10">Loading books…</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p id="books-count" class="text-gray-500 text-xs mt-3"></p>
+</div>
+
+<!-- ── Tab: Add Book ───────────────────────────────────────── -->
+<div id="panel-add" class="hidden">
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+    <!-- Form -->
+    <div class="lg:col-span-2 glass rounded-xl p-6">
+      <h3 class="font-semibold mb-5" id="form-heading">Add New Book</h3>
+      <input type="hidden" id="edit-book-id"/>
+
+      <div id="form-success" class="hidden mb-4 bg-green-500/10 border border-green-500/30 text-green-400 text-sm rounded-lg p-3"></div>
+      <div id="form-error"   class="hidden mb-4 bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-lg p-3"></div>
+
+      <div class="grid grid-cols-2 gap-4 mb-4">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Book Title *</label>
+          <input id="f-title" type="text" class="input-field" placeholder="The Great Gatsby"/>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Author *</label>
+          <input id="f-author" type="text" class="input-field" placeholder="F. Scott Fitzgerald"/>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-3 gap-4 mb-4">
+        <div class="col-span-1">
+          <label class="block text-xs text-gray-400 mb-1">Genre</label>
+          <select id="f-genre" class="input-field">
+            <option value="">Select…</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Published Year</label>
+          <input id="f-year" type="number" class="input-field" placeholder="1925"/>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Language</label>
+          <input id="f-lang" type="text" class="input-field" placeholder="English" value="English"/>
+        </div>
+      </div>
+
+      <div class="mb-4">
+        <label class="block text-xs text-gray-400 mb-1">Description</label>
+        <textarea id="f-desc" rows="4" class="input-field" placeholder="Brief description of the book…"></textarea>
+      </div>
+
+      <div class="grid grid-cols-2 gap-4 mb-4">
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Cover Image</label>
+          <input id="f-cover" type="file" accept="image/*" class="input-field py-2 text-sm text-gray-400"/>
+          <img id="cover-preview" class="mt-2 w-24 h-32 object-cover rounded-lg hidden"/>
+        </div>
+        <div>
+          <label class="block text-xs text-gray-400 mb-1">Book PDF</label>
+          <input id="f-pdf" type="file" accept=".pdf" class="input-field py-2 text-sm text-gray-400"/>
+          <p id="pdf-name" class="text-xs text-gray-500 mt-1"></p>
+        </div>
+      </div>
+
+      <!-- Flags -->
+      <div class="flex gap-6 mb-6">
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" id="f-featured" class="w-4 h-4 accent-cyan-500"/>
+          <span class="text-sm text-gray-300">Featured</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" id="f-trending" class="w-4 h-4 accent-cyan-500"/>
+          <span class="text-sm text-gray-300">Trending</span>
+        </label>
+        <label class="flex items-center gap-2 cursor-pointer">
+          <input type="checkbox" id="f-available" class="w-4 h-4 accent-cyan-500" checked/>
+          <span class="text-sm text-gray-300">Available to users</span>
+        </label>
+      </div>
+
+      <div class="flex gap-3">
+        <button id="btn-submit" onclick="submitBook()" class="btn-primary px-6 py-2.5">
+          Add Book to Library
+        </button>
+        <button onclick="resetForm()" class="btn-ghost px-6 py-2.5">Reset</button>
+      </div>
+    </div>
+
+    <!-- Tips panel -->
+    <div class="space-y-4">
+      <div class="glass rounded-xl p-5">
+        <h4 class="font-medium mb-3 text-sm">📋 What happens after upload</h4>
+        <ol class="space-y-2 text-xs text-gray-400">
+          <li class="flex gap-2"><span class="text-cyan-400 font-bold">1.</span> Book saved to database</li>
+          <li class="flex gap-2"><span class="text-cyan-400 font-bold">2.</span> PDF text extracted page by page</li>
+          <li class="flex gap-2"><span class="text-cyan-400 font-bold">3.</span> Recommendation embedding generated</li>
+          <li class="flex gap-2"><span class="text-cyan-400 font-bold">4.</span> Pages stored in Pinecone for AI chatbot</li>
+          <li class="flex gap-2"><span class="text-cyan-400 font-bold">5.</span> Book appears in library for users</li>
+        </ol>
+      </div>
+      <div class="glass rounded-xl p-5">
+        <h4 class="font-medium mb-3 text-sm">📁 File requirements</h4>
+        <ul class="space-y-1 text-xs text-gray-400">
+          <li>• PDF: Any size, text-based (not scanned images)</li>
+          <li>• Cover image: JPG/PNG, recommended 300×400px</li>
+          <li>• Max file size: 50MB per file</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Delete confirmation modal -->
+<div id="delete-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center">
+  <div class="glass rounded-2xl p-6 w-full max-w-sm mx-4">
+    <h3 class="font-semibold mb-2">Delete Book?</h3>
+    <p class="text-gray-400 text-sm mb-6">This will permanently delete "<span id="delete-book-title" class="text-white"></span>" and all its pages. This cannot be undone.</p>
+    <div class="flex gap-3">
+      <button onclick="confirmDelete()" class="btn-danger flex-1">Delete</button>
+      <button onclick="closeDeleteModal()" class="btn-ghost flex-1">Cancel</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let allBooks = [], deleteTargetId = null;
+
+document.addEventListener("DOMContentLoaded", async () => {
+    loadGenres();
+    loadBooks();
+
+    // Cover image preview
+    document.getElementById("f-cover").addEventListener("change", function() {
+        const file = this.files[0];
+        if (!file) return;
+        const prev = document.getElementById("cover-preview");
+        prev.src = URL.createObjectURL(file);
+        prev.classList.remove("hidden");
+    });
+
+    document.getElementById("f-pdf").addEventListener("change", function() {
+        const file = this.files[0];
+        document.getElementById("pdf-name").textContent = file ? `📄 ${file.name}` : "";
+    });
+});
+
+function showTab(tab) {
+    document.getElementById("panel-list").classList.toggle("hidden", tab !== "list");
+    document.getElementById("panel-add").classList.toggle("hidden",  tab !== "add");
+    document.getElementById("tab-list").className = `tab-btn px-5 py-2 rounded-lg text-sm font-medium transition-all ${tab==="list"?"bg-cyan-500/20 text-cyan-400":"text-gray-400 hover:text-white"}`;
+    document.getElementById("tab-add").className  = `tab-btn px-5 py-2 rounded-lg text-sm font-medium transition-all ${tab==="add" ?"bg-cyan-500/20 text-cyan-400":"text-gray-400 hover:text-white"}`;
+}
+
+async function loadGenres() {
+    const res  = await Auth.api("GET", "/api/books/genres/");
+    const data = await res.json();
+    const sel  = document.getElementById("f-genre");
+    const fil  = document.getElementById("book-filter-genre");
+    data.forEach(g => {
+        [sel, fil].forEach(s => {
+            const o = document.createElement("option");
+            o.value = s === sel ? g.id : g.slug;
+            o.textContent = g.name;
+            s.appendChild(o);
+        });
+    });
+}
+
+async function loadBooks() {
+    const res  = await Auth.api("GET", "/api/admin/books/");
+    allBooks   = await res.json();
+    renderBooks(allBooks);
+}
+
+function filterBooks() {
+    const q      = document.getElementById("book-search").value.toLowerCase();
+    const status = document.getElementById("book-filter-status").value;
+    const genre  = document.getElementById("book-filter-genre").value;
+
+    let filtered = allBooks.filter(b => {
+        const matchQ = !q || b.title.toLowerCase().includes(q) || (b.author||"").toLowerCase().includes(q);
+        const matchS = !status ||
+            (status === "available"  && b.is_available) ||
+            (status === "hidden"     && !b.is_available);
+        const matchG = !genre || (b.genre_name||"").toLowerCase().includes(genre.replace("-"," "));
+        return matchQ && matchS && matchG;
+    });
+    renderBooks(filtered);
+}
+
+function renderBooks(books) {
+    document.getElementById("books-count").textContent = `Showing ${books.length} of ${allBooks.length} books`;
+    const tbody = document.getElementById("books-table");
+    if (!books.length) {
+        tbody.innerHTML = '<tr><td colspan="9" class="text-center text-gray-500 py-10">No books found</td></tr>';
+        return;
+    }
+    tbody.innerHTML = books.map(b => `
+      <tr>
+        <td>
+          <div class="w-8 h-10 rounded bg-gray-700 overflow-hidden">
+            ${b.cover_image ? `<img src="${b.cover_image}" class="w-full h-full object-cover"/>` : '<div class="w-full h-full flex items-center justify-center text-lg">📚</div>'}
+          </div>
+        </td>
+        <td>
+          <div class="font-medium text-white">${b.title}</div>
+        </td>
+        <td class="text-gray-400">${b.author || "—"}</td>
+        <td class="text-gray-400">${b.genre_name || "—"}</td>
+        <td class="text-gray-400">${b.total_pages || "—"}</td>
+        <td>
+          <div class="flex items-center gap-1">
+            <span class="text-yellow-400 text-xs">★</span>
+            <span class="text-gray-300 text-xs">${b.average_rating || "0.0"}</span>
+          </div>
+        </td>
+        <td>
+          <span class="badge ${b.is_available ? 'badge-green' : 'badge-gray'}">
+            ${b.is_available ? 'Published' : 'Hidden'}
+          </span>
+        </td>
+        <td>
+          <span class="badge badge-gray text-xs">PDF</span>
+        </td>
+        <td>
+          <div class="flex items-center gap-1">
+            <button onclick="editBook(${b.id})" title="Edit"
+              class="w-7 h-7 rounded-lg bg-gray-700 hover:bg-cyan-500/20 hover:text-cyan-400 flex items-center justify-center transition text-gray-400">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+            </button>
+            <button onclick="toggleBook(${b.id}, ${b.is_available})" title="${b.is_available ? 'Hide' : 'Publish'}"
+              class="w-7 h-7 rounded-lg bg-gray-700 hover:bg-yellow-500/20 hover:text-yellow-400 flex items-center justify-center transition text-gray-400">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                ${b.is_available
+                  ? '<path d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/>'
+                  : '<path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>'}
+              </svg>
+            </button>
+            <button onclick="openDeleteModal(${b.id}, '${b.title.replace(/'/g,"\\'")}') " title="Delete"
+              class="w-7 h-7 rounded-lg bg-gray-700 hover:bg-red-500/20 hover:text-red-400 flex items-center justify-center transition text-gray-400">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+            </button>
+          </div>
+        </td>
+      </tr>`).join("");
+}
+
+async function editBook(id) {
+    const res  = await Auth.api("GET", `/api/admin/books/${id}/`);
+    const book = await res.json();
+
+    document.getElementById("edit-book-id").value  = id;
+    document.getElementById("f-title").value       = book.title || "";
+    document.getElementById("f-author").value      = book.author || "";
+    document.getElementById("f-desc").value        = book.description || "";
+    document.getElementById("f-year").value        = book.published_year || "";
+    document.getElementById("f-lang").value        = book.language || "English";
+    document.getElementById("f-featured").checked  = book.is_featured;
+    document.getElementById("f-trending").checked  = book.is_trending;
+    document.getElementById("f-available").checked = book.is_available;
+
+    if (book.genre) document.getElementById("f-genre").value = book.genre.id || "";
+
+    document.getElementById("form-heading").textContent = `Editing: ${book.title}`;
+    document.getElementById("btn-submit").textContent   = "Save Changes";
+
+    showTab("add");
+    window.scrollTo(0,0);
+}
+
+async function submitBook() {
+    const editId = document.getElementById("edit-book-id").value;
+    const btn    = document.getElementById("btn-submit");
+    btn.textContent = editId ? "Saving…" : "Adding…";
+    btn.disabled    = true;
+
+    const fd = new FormData();
+    const fields = [
+        ["title",          document.getElementById("f-title").value],
+        ["author",         document.getElementById("f-author").value],
+        ["description",    document.getElementById("f-desc").value],
+        ["published_year", document.getElementById("f-year").value],
+        ["language",       document.getElementById("f-lang").value],
+        ["is_featured",    document.getElementById("f-featured").checked],
+        ["is_trending",    document.getElementById("f-trending").checked],
+        ["is_available",   document.getElementById("f-available").checked],
+    ];
+    fields.forEach(([k,v]) => { if (v !== "" && v !== null) fd.append(k, v); });
+
+    const genre = document.getElementById("f-genre").value;
+    if (genre) fd.append("genre", genre);
+
+    const cover = document.getElementById("f-cover").files[0];
+    if (cover) fd.append("cover_image", cover);
+
+    const pdf = document.getElementById("f-pdf").files[0];
+    if (pdf) fd.append("pdf_file", pdf);
+
+    const url    = editId ? `/api/admin/books/${editId}/` : "/api/admin/books/";
+    const method = editId ? "PATCH" : "POST";
+
+    const res  = await Auth.api(method, url, fd, true);
+    const data = await res.json();
+
+    if (res.ok) {
+        document.getElementById("form-success").textContent = editId ? "Book updated!" : `"${document.getElementById("f-title").value}" added! PDF is being processed.`;
+        document.getElementById("form-success").classList.remove("hidden");
+        document.getElementById("form-error").classList.add("hidden");
+        showToast(editId ? "Book updated!" : "Book added successfully!");
+        resetForm();
+        loadBooks();
+    } else {
+        const msg = Object.entries(data).map(([k,v])=>`${k}: ${v}`).join(" | ");
+        document.getElementById("form-error").textContent = msg;
+        document.getElementById("form-error").classList.remove("hidden");
+        document.getElementById("form-success").classList.add("hidden");
+    }
+    btn.textContent = editId ? "Save Changes" : "Add Book to Library";
+    btn.disabled    = false;
+}
+
+async function toggleBook(id, currentlyAvailable) {
+    const res  = await Auth.api("POST", `/api/admin/books/${id}/toggle/`);
+    const data = await res.json();
+    if (res.ok) {
+        showToast(data.message);
+        loadBooks();
+    }
+}
+
+function openDeleteModal(id, title) {
+    deleteTargetId = id;
+    document.getElementById("delete-book-title").textContent = title;
+    document.getElementById("delete-modal").classList.remove("hidden");
+}
+
+function closeDeleteModal() {
+    deleteTargetId = null;
+    document.getElementById("delete-modal").classList.add("hidden");
+}
+
+async function confirmDelete() {
+    if (!deleteTargetId) return;
+    const res = await Auth.api("DELETE", `/api/admin/books/${deleteTargetId}/`);
+    closeDeleteModal();
+    if (res.ok) { showToast("Book deleted."); loadBooks(); }
+    else showToast("Failed to delete book.", "error");
+}
+
+function resetForm() {
+    document.getElementById("edit-book-id").value = "";
+    document.getElementById("form-heading").textContent = "Add New Book";
+    document.getElementById("btn-submit").textContent   = "Add Book to Library";
+    ["f-title","f-author","f-desc","f-year"].forEach(id => document.getElementById(id).value = "");
+    document.getElementById("f-lang").value    = "English";
+    document.getElementById("f-genre").value   = "";
+    document.getElementById("f-featured").checked  = false;
+    document.getElementById("f-trending").checked  = false;
+    document.getElementById("f-available").checked = true;
+    document.getElementById("f-cover").value   = "";
+    document.getElementById("f-pdf").value     = "";
+    document.getElementById("cover-preview").classList.add("hidden");
+    document.getElementById("pdf-name").textContent = "";
+    document.getElementById("form-success").classList.add("hidden");
+    document.getElementById("form-error").classList.add("hidden");
+}
+</script>
+{% endblock %}
