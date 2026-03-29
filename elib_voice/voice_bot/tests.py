@@ -89,6 +89,14 @@ class SmartRouterTests(TestCase):
         result = self.route("go to search", self._intent("unknown", 0.2), "udp")
         self.assertEqual(result, "command")
 
+    def test_reading_command_on_chatbot_page_routes_to_command(self):
+        result = self.route(
+            "start reading the atomic habits book",
+            self._intent("unknown", 0.2),
+            "aca"
+        )
+        self.assertEqual(result, "command")
+
     # ── Should route to CHATBOT ───────────────────────────────
     def test_who_is_question_routes_to_chatbot(self):
         result = self.route("who is Harry Potter",
@@ -130,6 +138,8 @@ class DispatcherTests(TestCase):
     def setUp(self):
         from voice_bot.dispatcher import dispatch
         self.dispatch = dispatch
+        from voice_bot.dispatcher import extract_entities
+        self.extract_entities = extract_entities
 
     def test_dispatch_navigate_dashboard(self):
         result = self.dispatch(
@@ -174,6 +184,13 @@ class DispatcherTests(TestCase):
         # Low confidence → speak_only with "didn't catch" message
         self.assertEqual(result["action"], "speak_only")
         self.assertIn("speak_text", result)
+
+    def test_extracts_book_title_from_reading_command(self):
+        entities = self.extract_entities(
+            "start reading the atomic habits book",
+            "playback_play"
+        )
+        self.assertEqual(entities.get("book_title"), "atomic habits")
 
 
 class VoiceBotLogModelTests(TestCase):

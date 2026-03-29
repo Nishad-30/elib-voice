@@ -326,10 +326,10 @@ const VoiceBot = {
         if (!text) return;
         const el = document.getElementById("vb-response-bubble");
         if (!el) return;
-        el.textContent = text.length > 120 ? text.slice(0, 120) + "…" : text;
+        el.textContent = text;
         el.classList.remove("hidden");
         clearTimeout(this._bubbleTimers.response);
-        this._bubbleTimers.response = setTimeout(() => el.classList.add("hidden"), 6000);
+        this._bubbleTimers.response = setTimeout(() => el.classList.add("hidden"), 9000);
     },
 
     showToast(msg) {

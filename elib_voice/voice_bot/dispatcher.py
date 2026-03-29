@@ -59,6 +59,19 @@ def extract_entities(text: str, intent: str) -> dict:
             q = q.replace(s, "").strip()
         entities["chatbot_query"] = q or text
 
+    # Book title extraction for commands like:
+    # "start reading atomic habits book", "open the atomic habits book"
+    if intent in {"playback_play", "open_book"} and "book_title" not in entities:
+        match = re.search(
+            r"(?:start|continue|resume|open|read)\s+(?:reading\s+)?(?:the\s+)?(.+?)(?:\s+book)?[.?!]*$",
+            text_lower
+        )
+        if match:
+            title = match.group(1).strip(" '\"")
+            # Ignore bare command words that are not usable titles
+            if title and title not in {"book", "this", "this book", "a book"}:
+                entities["book_title"] = title
+
     return entities
 
 

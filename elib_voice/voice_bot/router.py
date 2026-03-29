@@ -32,6 +32,8 @@ COMMAND_PATTERNS = [
     r'\b(go to|take me to|open|navigate to)\b',
     r'\b(dashboard|search page|chatbot page|recommendations)\b',
     r'\b(play|pause|stop|resume|next page|previous page|skip|rewind)\b',
+    r'\b(start|continue|resume)\s+reading\b',
+    r'\b(read|open)\b.*\bbook\b',
     r'\b(log out|sign out|logout)\b',
     r'\b(save this book|add to my library)\b',
     r'\b(request a book|find me a book)\b',
