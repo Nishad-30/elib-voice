@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Search — E-lib Voice{% endblock %}
+{% block page_id %}usp{% endblock %}
+{% block nav_links %}
+  <div style="display: flex; align-items: center; gap: 2rem;">
+    <a href="/dashboard/" class="nav-link">Dashboard</a>
+    <a href="/chatbot/"   class="nav-link">AI Assistant</a>
+    <button onclick="Auth.clear();window.location.href='/login/'" style="color: #b91c1c; font-size: 0.85rem; font-weight: 500; background: transparent; border: none; cursor: pointer;">Logout</button>
+  </div>
+{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-6 py-8">
+  <h1 style="font-family: 'Cormorant Garamond', serif; font-size: 2.4rem; font-weight: 700; color: var(--ink); margin-bottom: 1.5rem;">Search Books</h1>
+
+  <!-- Search bar -->
+  <form id="search-form" onsubmit="doSearch(event)" class="flex gap-3 mb-6">
+    <div class="relative flex-1">
+      <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5" style="color: var(--ink-4);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+      <input id="search-input" type="text" placeholder="Search by title, author, genre…" class="input-field" style="padding-left: 2.5rem;" value=""/>
+    </div>
+    <button type="submit" class="btn-primary" style="padding: 0 1.5rem;">Search</button>
+  </form>
+
+  <div class="flex gap-8 items-start">
+    <!-- Left sidebar for genres -->
+    <div style="width: 11rem; flex-shrink: 0;" class="hidden md:block">
+      <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; font-weight: 700; color: var(--ink); margin-bottom: 0.75rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--border);">Genre</h3>
+      <div id="genre-filters" style="display: flex; flex-direction: column; gap: 2px;">
+        <button onclick="filterGenre('')"
+          class="genre-filter"
+          style="display: block; width: 100%; text-align: left; padding: 0.4rem 0.6rem; border-radius: 6px; font-size: 0.9rem; font-weight: 600; color: var(--forest); background: rgba(28,58,44,0.07); border: none; cursor: pointer;"
+          data-slug="">All Genres</button>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="flex-1 min-w-0">
+      <!-- Results info and sort -->
+      <div class="flex items-center justify-between mb-4">
+        <p id="results-info" style="color: var(--ink-3); font-size: 0.85rem; font-weight: 500;"></p>
+        <select id="sort-select" onchange="doSearch(null)" class="input-field" style="width: auto; padding: 0.25rem 0.5rem; font-size: 0.85rem;">
+          <option value="-created_at">Newest</option>
+          <option value="-average_rating">Top Rated</option>
+          <option value="title">A–Z</option>
+        </select>
+      </div>
+
+      <!-- Results grid -->
+      <div id="results-grid" class="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-4 mb-8"></div>
+
+      <!-- Pagination -->
+      <div id="pagination" class="flex justify-center gap-2"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+window._pageContext = () => ({
+  search_query:   document.getElementById("search-input")?.value || "",
+  results_shown:  window._searchResults || [],
+  total_results:  window._totalResults  || 0,
+});
+
+let currentGenre = "", currentPage = 1;
+
+document.addEventListener("DOMContentLoaded", async () => {
+  if (!Auth.requireAuth()) return;
+  // Pre-fill from URL param
+  const q = new URLSearchParams(window.location.search).get("q") || "";
+  document.getElementById("search-input").value = q;
+  loadGenreFilters();
+  doSearch(null);
+});
+
+async function loadGenreFilters() {
+  const res  = await Auth.api("GET", "/api/books/genres/");
+  const data = await res.json();
+  const el   = document.getElementById("genre-filters");
+  data.forEach(g => {
+    const btn = document.createElement("button");
+    btn.className = "genre-filter";
+    btn.dataset.slug = g.slug;
+    btn.textContent  = g.name;
+    btn.style.cssText = "display: block; width: 100%; text-align: left; padding: 0.4rem 0.6rem; border-radius: 6px; font-size: 0.9rem; font-weight: 500; color: var(--ink-2); background: transparent; border: none; cursor: pointer; transition: background 0.15s, color 0.15s;";
+    btn.onmouseenter = () => { if (btn.dataset.active !== "true") btn.style.background = "var(--cream-dark)"; };
+    btn.onmouseleave = () => { if (btn.dataset.active !== "true") btn.style.background = "transparent"; };
+    btn.onclick = () => filterGenre(g.slug);
+    el.appendChild(btn);
+  });
+}
+
+function filterGenre(slug) {
+  currentGenre = slug; currentPage = 1;
+  document.querySelectorAll(".genre-filter").forEach(b => {
+    const isSelected = b.dataset.slug === slug;
+    b.dataset.active  = isSelected ? "true" : "false";
+    if (isSelected) {
+      b.style.background  = "rgba(28,58,44,0.07)";
+      b.style.color       = "var(--forest)";
+      b.style.fontWeight  = "600";
+    } else {
+      b.style.background  = "transparent";
+      b.style.color       = "var(--ink-2)";
+      b.style.fontWeight  = "500";
+    }
+  });
+  doSearch(null);
+}
+
+async function doSearch(e) {
+  if (e) { e.preventDefault(); currentPage = 1; }
+  const q    = document.getElementById("search-input").value.trim();
+  const sort = document.getElementById("sort-select").value;
+  let url    = `/api/books/?page=${currentPage}&sort=${sort}`;
+  if (q)            url += `&q=${encodeURIComponent(q)}`;
+  if (currentGenre) url += `&genre=${currentGenre}`;
+
+  document.getElementById("results-grid").innerHTML = Array(6).fill(0).map(()=>'<div class="card animate-pulse"><div style="height: 10rem; background: var(--cream-dark);"></div><div class="p-3"><div style="height: 0.75rem; background: var(--cream-dark); border-radius: 4px; margin-bottom: 0.25rem;"></div><div style="height: 0.5rem; background: var(--cream-dark); border-radius: 4px; width: 66%;"></div></div></div>').join("");
+
+  const res  = await Auth.api("GET", url);
+  const data = await res.json();
+
+  window._searchResults = (data.results||[]).map(b=>({id:b.id,title:b.title,author:b.author}));
+  window._totalResults  = data.count || 0;
+
+  document.getElementById("results-info").textContent =
+    data.count ? `Showing ${data.results.length} of ${data.count} books` : "";
+
+  if (!data.results?.length) {
+    document.getElementById("results-grid").innerHTML =
+      '<p style="color: var(--ink-4); font-size: 0.85rem; text-align: center; grid-column: 1 / -1; padding: 3rem 0;">No books found. <a href="/request/" style="color: var(--forest); font-weight: 500;">Request a book →</a></p>';
+    return;
+  }
+
+  document.getElementById("results-grid").innerHTML = data.results.map(b => `
+    <a href="/book/${b.id}/" class="card block group relative overflow-hidden" data-book-id="${b.id}" style="text-decoration: none;">
+      <div style="height: 12rem; background: var(--cream-dark); overflow: hidden; relative;">
+        ${b.cover_image?`<img src="${b.cover_image}" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s;" class="group-hover:scale-105"/>`:`<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 2rem; opacity: 0.5;">📚</div>`}
+        <div class="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-2" style="background: linear-gradient(to top, rgba(26,23,20,0.1), transparent);">
+          <span style="font-size: 0.75rem; color: var(--white); font-weight: 500; text-shadow: 0 1px 2px rgba(0,0,0,0.2);">View Details</span>
+        </div>
+      </div>
+      <div style="padding: 0.75rem; background: var(--white);">
+        <h3 style="font-family: 'Cormorant Garamond', serif; font-weight: 600; color: var(--ink); font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 0.1rem;" title="${b.title.replace(/"/g, '&quot;')}">${b.title}</h3>
+        <p style="color: var(--ink-3); font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${b.author||""}</p>
+        <p style="color: var(--ink-4); font-size: 0.7rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.1rem;">${b.genre_name||""}</p>
+        <div style="display: flex; align-items: center; gap: 0.25rem; margin-top: 0.25rem; font-weight: 500;">
+          <span style="color: var(--gold); font-size: 0.75rem;">★</span>
+          <span style="color: var(--ink-4); font-size: 0.75rem;">${b.average_rating||"0.0"}</span>
+        </div>
+      </div>
+    </a>`).join("");
+
+  renderPagination(data.count, data.results.length);
+}
+
+function renderPagination(total, pageSize) {
+  const pages = Math.ceil(total / 12);
+  if (pages <= 1) { document.getElementById("pagination").innerHTML = ""; return; }
+  let html = '';
+  if (currentPage > 1)    html += `<button onclick="goPage(${currentPage-1})" class="btn-ghost" style="padding: 0.25rem 0.75rem; font-size: 0.85rem;">← Prev</button>`;
+  html += `<span style="color: var(--ink-3); font-size: 0.85rem; padding: 0.25rem 0.75rem; display: flex; align-items: center;">Page ${currentPage} of ${pages}</span>`;
+  if (currentPage < pages) html += `<button onclick="goPage(${currentPage+1})" class="btn-ghost" style="padding: 0.25rem 0.75rem; font-size: 0.85rem;">Next →</button>`;
+  document.getElementById("pagination").innerHTML = html;
+}
+
+function goPage(p) { currentPage = p; doSearch(null); window.scrollTo(0,0); }
+</script>
+{% endblock %}

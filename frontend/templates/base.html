@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>{% block title %}E-lib Voice{% endblock %}</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;0,700;1,300;1,400;1,600;1,700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ── Design Tokens ──────────────────────────────── */
+    :root {
+      --cream:        #F7F4EE;
+      --cream-dark:   #EDE9E1;
+      --white:        #FDFCFA;
+      --ink:          #1A1714;
+      --ink-2:        #3D3530;
+      --ink-3:        #7C736A;
+      --ink-4:        #B0A89E;
+      --forest:       #1C3A2C;
+      --forest-mid:   #2A5240;
+      --forest-light: #3A7057;
+      --gold:         #B07D2A;
+      --gold-light:   #F5EDD6;
+      --border:       #E2DDD6;
+      --border-mid:   #C9C3B8;
+      --shadow-sm:    0 1px 3px rgba(26,23,20,0.06);
+      --shadow-md:    0 4px 16px rgba(26,23,20,0.08);
+      --shadow-lg:    0 12px 40px rgba(26,23,20,0.1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--cream);
+      color: var(--ink);
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    h1, h2, h3, h4, h5, h6, .serif {
+      font-family: 'Cormorant Garamond', serif;
+      line-height: 1.15;
+    }
+
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--cream); }
+    ::-webkit-scrollbar-thumb { background: var(--border-mid); border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: var(--ink-4); }
+
+    /* ── Core Components ────────────────────────────── */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: var(--forest);
+      color: #fff;
+      padding: 0.7rem 1.75rem;
+      border-radius: 4px;
+      font-weight: 500;
+      font-size: 0.88rem;
+      letter-spacing: 0.025em;
+      text-decoration: none;
+      font-family: 'Outfit', sans-serif;
+      transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+      border: none;
+      cursor: pointer;
+    }
+    .btn-primary:hover {
+      background: var(--forest-mid);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(28, 58, 44, 0.28);
+    }
+    .btn-primary:active { transform: translateY(0); }
+
+    .btn-ghost {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      background: transparent;
+      color: var(--ink-2);
+      padding: 0.7rem 1.75rem;
+      border-radius: 4px;
+      font-weight: 500;
+      font-size: 0.88rem;
+      letter-spacing: 0.025em;
+      border: 1.5px solid var(--border-mid);
+      text-decoration: none;
+      font-family: 'Outfit', sans-serif;
+      transition: all 0.2s;
+      cursor: pointer;
+    }
+    .btn-ghost:hover {
+      border-color: var(--forest);
+      color: var(--forest);
+      background: rgba(28, 58, 44, 0.04);
+    }
+
+    .input-field {
+      width: 100%;
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: 4px;
+      padding: 0.75rem 1rem;
+      color: var(--ink);
+      outline: none;
+      font-family: 'Outfit', sans-serif;
+      font-size: 0.9rem;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .input-field:focus {
+      border-color: var(--forest);
+      box-shadow: 0 0 0 3px rgba(28, 58, 44, 0.08);
+    }
+    .input-field::placeholder { color: var(--ink-4); }
+
+    .card {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      overflow: hidden;
+      transition: border-color 0.2s, transform 0.22s, box-shadow 0.22s;
+    }
+    .card:hover {
+      border-color: var(--border-mid);
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .glass {
+      background: rgba(247, 244, 238, 0.92);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+
+    /* ── Navbar (default, inner pages) ─────────────── */
+    .site-nav {
+      position: fixed;
+      top: 0; left: 0; right: 0;
+      z-index: 100;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 2.5rem;
+      background: rgba(247, 244, 238, 0.94);
+      border-bottom: 1px solid var(--border);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+
+    .nav-logo {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      color: var(--forest);
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      text-decoration: none;
+    }
+    .nav-logo svg { flex-shrink: 0; }
+
+    .nav-link {
+      font-size: 0.875rem;
+      color: var(--ink-3);
+      font-weight: 400;
+      letter-spacing: 0.01em;
+      text-decoration: none;
+      transition: color 0.15s;
+    }
+    .nav-link:hover { color: var(--forest); }
+
+    /* ── Voice Bot Widget ───────────────────────────── */
+    #vb-widget {
+      position: fixed;
+      bottom: 1.5rem;
+      right:  1.5rem;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 0.5rem;
+      pointer-events: none;
+    }
+    #vb-widget > * { pointer-events: auto; }
+
+    #vb-panel {
+      background: var(--white);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 0.85rem 1rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      min-width: 200px;
+      box-shadow: var(--shadow-lg);
+    }
+
+    .vb-bar {
+      width: 3px;
+      height: 4px;
+      background: var(--forest);
+      border-radius: 9999px;
+      transition: height 0.06s ease;
+    }
+
+    #vb-mic-btn {
+      width: 3rem;
+      height: 3rem;
+      border-radius: 9999px;
+      background: var(--cream);
+      border: 1.5px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      color: var(--ink-3);
+      outline: none;
+    }
+    #vb-mic-btn:hover {
+      border-color: var(--forest);
+      color: var(--forest);
+      background: rgba(28, 58, 44, 0.05);
+    }
+
+    #vb-state-label {
+      font-size: 0.72rem;
+      color: var(--ink-3);
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    #vb-toast {
+      background: var(--ink);
+      font-size: 0.8rem;
+      color: #fff;
+      padding: 0.5rem 0.85rem;
+      border-radius: 10px;
+      opacity: 0;
+      transition: opacity 0.5s;
+      max-width: 260px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      font-family: 'Outfit', sans-serif;
+    }
+
+    #vb-transcript-bubble {
+      display: none;
+      background: var(--white);
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow-sm);
+      border-radius: 14px;
+      border-bottom-right-radius: 4px;
+      padding: 0.5rem 0.9rem;
+      max-width: 260px;
+      font-size: 0.8rem;
+      color: var(--ink-2);
+      text-align: right;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    #vb-response-bubble {
+      display: none;
+      background: var(--gold-light);
+      border: 1px solid #DDD0B0;
+      box-shadow: var(--shadow-sm);
+      border-radius: 14px;
+      border-bottom-right-radius: 4px;
+      padding: 0.5rem 0.9rem;
+      max-width: 260px;
+      font-size: 0.8rem;
+      color: var(--forest);
+      text-align: right;
+      font-family: 'Outfit', sans-serif;
+    }
+
+    @keyframes vb-ring {
+      0%   { box-shadow: 0 0 0 0   rgba(28,58,44,.45); }
+      70%  { box-shadow: 0 0 0 12px rgba(28,58,44,0);  }
+      100% { box-shadow: 0 0 0 0   rgba(28,58,44,0);   }
+    }
+    #vb-mic-btn.ring-4 { animation: vb-ring 1.2s infinite; }
+
+    #vb-thinking {
+      display: none;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .vb-dot {
+      width: 6px; height: 6px;
+      border-radius: 9999px;
+      background: var(--gold);
+      animation: bounce 0.8s infinite;
+    }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50%       { transform: translateY(-4px); }
+    }
+  </style>
+  <link rel="icon" type="image/x-icon"  href="/favicon.ico"/>
+  <link rel="icon" type="image/svg+xml" href="/static/assets/favicon.svg"/>
+  {% block extra_head %}{% endblock %}
+</head>
+<body data-page="{% block page_id %}{% endblock %}">
+
+  {% block navbar %}
+  <nav class="site-nav">
+    <a href="/" class="nav-logo">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+        <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+      </svg>
+      E-lib Voice
+    </a>
+    {% block nav_links %}{% endblock %}
+  </nav>
+  {% endblock %}
+
+  <main class="{% block main_class %}pt-16{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <!-- ════════════════════════════════════════════
+       VOICE BOT WIDGET — All IDs preserved
+       ════════════════════════════════════════════ -->
+  <div id="vb-widget">
+
+    <div id="vb-toast"></div>
+
+    <div id="vb-transcript-bubble"></div>
+
+    <div id="vb-response-bubble"></div>
+
+    <div id="vb-panel">
+
+      <div id="vb-wave-wrap" class="hidden" style="display:none; align-items:flex-end; gap:3px; height:2.5rem;">
+        <div class="vb-bar"></div><div class="vb-bar"></div><div class="vb-bar"></div>
+        <div class="vb-bar"></div><div class="vb-bar"></div><div class="vb-bar"></div>
+        <div class="vb-bar"></div><div class="vb-bar"></div><div class="vb-bar"></div>
+        <div class="vb-bar"></div><div class="vb-bar"></div><div class="vb-bar"></div>
+      </div>
+
+      <div id="vb-thinking">
+        <div class="vb-dot" style="animation-delay:0ms"></div>
+        <div class="vb-dot" style="animation-delay:140ms"></div>
+        <div class="vb-dot" style="animation-delay:280ms"></div>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:0.75rem;">
+        <button id="vb-mic-btn" title="Click to speak">
+          <svg id="vb-mic-icon" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+          </svg>
+        </button>
+        <span id="vb-state-label">Click to speak</span>
+      </div>
+
+    </div>
+  </div>
+
+  <script src="/static/js/auth.js"></script>
+  <script src="/static/js/voice_bot.js"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

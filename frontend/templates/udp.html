@@ -1,0 +1,153 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — E-lib Voice{% endblock %}
+{% block page_id %}udp{% endblock %}
+{% block nav_links %}
+  <div style="display: flex; align-items: center; gap: 2rem;">
+    <a href="/search/"          class="nav-link">Search</a>
+    <a href="/recommendations/" class="nav-link">Discover</a>
+    <a href="/chatbot/"         class="nav-link">AI Assistant</a>
+    <div style="position: relative;">
+      <button id="user-btn" onclick="toggleUserMenu()" style="width: 36px; height: 36px; border-radius: 50%; background: var(--cream-dark); border: 1.5px solid var(--border); display: flex; align-items: center; justify-content: center; color: var(--forest); font-family: 'Cormorant Garamond', serif; font-weight: 700; font-size: 1.1rem; cursor: pointer; transition: all 0.2s; box-shadow: var(--shadow-sm);">?</button>
+      <div id="user-menu" class="hidden absolute top-12 right-0 card" style="width: 12rem; padding: 0.5rem; z-index: 50; border-radius: 8px;">
+        <a href="/request/"   style="display: block; padding: 0.5rem 0.75rem; font-size: 0.85rem; color: var(--ink-2); text-decoration: none; border-radius: 4px; transition: background 0.15s;" onmouseover="this.style.background='var(--cream)'" onmouseout="this.style.background='transparent'">Request a Book</a>
+        <button onclick="logout()" style="width: 100%; text-align: left; padding: 0.5rem 0.75rem; font-size: 0.85rem; color: #b91c1c; border: none; background: transparent; cursor: pointer; border-radius: 4px; transition: background 0.15s;" onmouseover="this.style.background='#fee2e2'" onmouseout="this.style.background='transparent'">Logout</button>
+      </div>
+    </div>
+  </div>
+{% endblock %}
+{% block content %}
+<div class="max-w-7xl mx-auto px-6 py-8">
+  <div class="mb-8">
+    <h1 style="font-family: 'Cormorant Garamond', serif; font-size: 2.4rem; font-weight: 700; color: var(--ink); margin-bottom: 0.25rem;">Welcome back, <em id="user-name" style="color: var(--forest); font-style: italic;">Reader</em>! 👋</h1>
+    <p style="color: var(--ink-3); font-size: 0.95rem;">Ready to continue your reading journey?</p>
+  </div>
+
+  <!-- Continue Reading -->
+  <section class="mb-10">
+    <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 600; color: var(--ink); margin-bottom: 1rem;">Continue Reading</h2>
+    <div id="continue-reading" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+      <div class="card p-5 flex gap-4 items-start animate-pulse">
+        <div style="width: 4rem; height: 5rem; background: var(--cream-dark); border-radius: 4px;"></div>
+        <div class="flex-1"><div style="height: 1rem; background: var(--cream-dark); border-radius: 4px; width: 75%; margin-bottom: 0.5rem;"></div><div style="height: 0.75rem; background: var(--cream-dark); border-radius: 4px; width: 50%;"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Recommended For You -->
+  <section class="mb-10">
+    <div class="flex items-center justify-between mb-4">
+      <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 600; color: var(--ink);">Recommended For You</h2>
+      <a href="/recommendations/" style="color: var(--forest); font-size: 0.85rem; font-weight: 500; text-decoration: none;">See all →</a>
+    </div>
+    <div id="recommended-books" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+      {% for i in "123456" %}<div class="card animate-pulse"><div style="height: 10rem; background: var(--cream-dark);"></div><div class="p-3"><div style="height: 0.75rem; background: var(--cream-dark); border-radius: 4px; margin-bottom: 0.25rem;"></div><div style="height: 0.5rem; background: var(--cream-dark); border-radius: 4px; width: 66%;"></div></div></div>{% endfor %}
+    </div>
+  </section>
+
+  <!-- Trending -->
+  <section class="mb-10">
+    <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 600; color: var(--ink); margin-bottom: 1rem;">Trending Now</h2>
+    <div id="trending-books" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+  </section>
+
+  <!-- Latest Added -->
+  <section>
+    <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 1.5rem; font-weight: 600; color: var(--ink); margin-bottom: 1rem;">Newly Added</h2>
+    <div id="latest-books" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4"></div>
+  </section>
+</div>
+
+<script>
+window._pageContext = () => ({
+  current_book_id:    window._currentBookId,
+  current_book_title: window._currentBookTitle,
+  recommended_books:  window._recommendedBooks || [],
+  trending_books:     window._trendingBooks    || [],
+});
+
+document.addEventListener("DOMContentLoaded", async () => {
+  if (!Auth.requireAuth()) return;
+  const user = Auth.getUser();
+  // Bounce admin users to their own panel
+  if (user && (user.is_admin_user || user.is_superuser)) {
+    window.location.href = "/admin/";
+    return;
+  }
+  document.getElementById("user-name").textContent = user?.username || "Reader";
+  document.getElementById("user-btn").textContent  = (user?.username||"?")[0].toUpperCase();
+
+  await Promise.all([loadContinueReading(), loadRecommended(), loadTrending(), loadLatest()]);
+});
+
+function toggleUserMenu() { document.getElementById("user-menu").classList.toggle("hidden"); }
+function logout() {
+  const refresh = Auth.getRefresh();
+  if (refresh) {
+    fetch("/api/users/logout/", {
+      method: "POST", headers: Auth.headers(),
+      body: JSON.stringify({ refresh })
+    }).catch(() => {});
+  }
+  Auth.clear();
+  window.location.href = "/login/";
+}
+
+async function loadContinueReading() {
+  const res  = await Auth.api("GET", "/api/books/history/");
+  const data = await res.json();
+  const cont = data.filter(h => !h.completed).slice(0,3);
+  const el   = document.getElementById("continue-reading");
+  if (!cont.length) { el.innerHTML = '<p style="color: var(--ink-4); font-size: 0.85rem;">No books in progress. <a href="/search/" style="color: var(--forest); font-weight: 500;">Discover books →</a></p>'; return; }
+  window._currentBookId    = cont[0]?.book?.id;
+  window._currentBookTitle = cont[0]?.book?.title;
+  el.innerHTML = cont.map(h => `
+    <a href="/book/${h.book.id}/read/" class="card p-4 flex gap-4 items-start" style="text-decoration: none;">
+      <div style="width: 3.5rem; height: 5rem; background: var(--cream); border-radius: 4px; overflow: hidden; flex-shrink: 0; border: 1px solid var(--border-mid);">
+        ${h.book.cover_image ? `<img src="${h.book.cover_image}" style="width: 100%; height: 100%; object-fit: cover;"/>` : '<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; color: var(--ink-4); font-size: 0.75rem;">📚</div>'}
+      </div>
+      <div style="flex: 1; min-width: 0;">
+        <h3 style="font-family: 'Cormorant Garamond', serif; font-weight: 600; color: var(--ink); font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-bottom: 0.1rem;">${h.book.title}</h3>
+        <p style="color: var(--ink-3); font-size: 0.75rem; margin-bottom: 0.5rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${h.book.author||""}</p>
+        <div style="width: 100%; background: var(--cream-dark); border-radius: 9999px; height: 6px;"><div style="background: var(--forest); height: 6px; border-radius: 9999px; width:${h.progress_percent}%"></div></div>
+        <p style="color: var(--ink-4); font-size: 0.7rem; margin-top: 0.25rem; font-weight: 500;">${Math.round(h.progress_percent)}% complete</p>
+      </div>
+    </a>`).join("");
+}
+
+async function loadRecommended() {
+  const res  = await Auth.api("GET", "/api/recommendations/");
+  const data = await res.json();
+  window._recommendedBooks = data.map(b=>({id:b.id,title:b.title}));
+  document.getElementById("recommended-books").innerHTML = data.slice(0,6).map(bookCard).join("") || '<p class="text-slate-500 text-sm col-span-6">No recommendations yet.</p>';
+}
+
+async function loadTrending() {
+  const res  = await Auth.api("GET", "/api/books/?trending=true");
+  const data = await res.json();
+  window._trendingBooks = data.results?.map(b=>({id:b.id,title:b.title})) || [];
+  document.getElementById("trending-books").innerHTML = (data.results||[]).slice(0,6).map(bookCard).join("") || '<p class="text-slate-500 text-sm">No trending books.</p>';
+}
+
+async function loadLatest() {
+  const res  = await Auth.api("GET", "/api/books/?sort=-created_at");
+  const data = await res.json();
+  document.getElementById("latest-books").innerHTML = (data.results||[]).slice(0,6).map(bookCard).join("");
+}
+
+function bookCard(b) {
+  return `<a href="/book/${b.id}/" class="card block group relative overflow-hidden" style="text-decoration: none;">
+    <div style="height: 12rem; background: var(--cream-dark); overflow: hidden; relative;">
+      ${b.cover_image?`<img src="${b.cover_image}" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.3s;" class="group-hover:scale-105"/>`:`<div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 2rem; opacity: 0.5;">📚</div>`}
+    </div>
+    <div style="padding: 0.75rem; background: var(--white);">
+      <h3 style="font-family: 'Cormorant Garamond', serif; font-weight: 600; color: var(--ink); font-size: 1.05rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${b.title.replace(/"/g, '&quot;')}">${b.title}</h3>
+      <p style="color: var(--ink-3); font-size: 0.75rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 0.1rem;">${b.author||""}</p>
+      <div style="display: flex; align-items: center; gap: 0.25rem; margin-top: 0.25rem; font-weight: 500;">
+        <span style="color: var(--gold); font-size: 0.75rem;">★</span>
+        <span style="color: var(--ink-4); font-size: 0.75rem;">${b.average_rating||"0.0"}</span>
+      </div>
+    </div>
+  </a>`;
+}
+</script>
+{% endblock %}

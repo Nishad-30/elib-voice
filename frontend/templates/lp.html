@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Sign In — E-lib Voice{% endblock %}
+{% block page_id %}lp{% endblock %}
+{% block nav_links %}
+  <a href="/signup/" class="nav-link">New here? <span style="color: var(--forest); font-weight: 600;">Create Account</span></a>
+{% endblock %}
+{% block content %}
+<div class="min-h-screen flex items-center justify-center px-4" style="background: var(--cream);">
+  <div class="card p-8 w-full max-w-md text-center" style="border-radius: 12px; margin-top: 3rem;">
+    <div style="width: 56px; height: 56px; background: var(--cream-dark); border-radius: 12px; display: flex; align-items: center; justify-content: center; margin: 0 auto 1rem; border: 1px solid var(--border-mid);">
+        <svg width="28" height="28" fill="none" stroke="var(--forest)" stroke-width="1.75" viewBox="0 0 24 24">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+        </svg>
+    </div>
+    <h1 style="font-family: 'Cormorant Garamond', serif; font-size: 2rem; font-weight: 700; color: var(--ink); margin-bottom: 0.25rem;">Welcome Back</h1>
+    <p style="color: var(--ink-3); font-size: 0.9rem; margin-bottom: 2rem;">Sign in using your voice</p>
+
+    <div id="error-msg"   class="hidden" style="background: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; font-size: 0.85rem; border-radius: 6px; padding: 0.75rem; margin-bottom: 1rem;"></div>
+    <div id="success-msg" class="hidden" style="background: #dcfce7; border: 1px solid #bbf7d0; color: #15803d; font-size: 0.85rem; border-radius: 6px; padding: 0.75rem; margin-bottom: 1rem;"></div>
+
+    <!-- Email field -->
+    <div style="text-align: left; margin-bottom: 1rem;">
+      <label style="display: block; font-size: 0.75rem; color: var(--ink-2); font-weight: 500; margin-bottom: 0.25rem;">Email</label>
+      <input id="email" type="email" placeholder="your@email.com" class="input-field"/>
+    </div>
+
+    <!-- Voice authentication -->
+    <div class="card" style="background: var(--cream); padding: 1.5rem; text-align: center; margin-bottom: 1rem; border: 1px solid var(--border);">
+      <p style="font-size: 0.85rem; color: var(--ink-3); margin-bottom: 0.25rem;">Press the button and say:</p>
+      <p style="color: var(--forest); font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; font-style: italic; font-weight: 600; margin-bottom: 1rem;">"Hello, I'm [Your Name], please let me in."</p>
+      <button id="btn-voice"
+        style="width: 80px; height: 80px; border-radius: 50%; background: var(--white); border: 1.5px solid var(--border-mid); box-shadow: var(--shadow-sm); display: flex; align-items: center; justify-content: center; margin: 0 auto; transition: all 0.2s; color: var(--ink-3); cursor: pointer;"
+        onclick="toggleVoiceLogin()"
+        onmouseover="this.style.borderColor='var(--forest)'; this.style.color='var(--forest)';"
+        onmouseout="if(!isRecording){this.style.borderColor='var(--border-mid)'; this.style.color='var(--ink-3)';}">
+        <svg width="32" height="32" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+        </svg>
+      </button>
+      <p id="voice-status" style="font-size: 0.85rem; color: var(--ink-3); margin-top: 0.75rem;">Press the button to start</p>
+    </div>
+
+    <!-- Divider -->
+    <div style="display: flex; align-items: center; gap: 0.75rem; margin: 1rem 0;">
+      <div style="flex: 1; height: 1px; background: var(--border);"></div>
+      <span style="color: var(--ink-4); font-size: 0.75rem; letter-spacing: 0.05em; text-transform: uppercase;">or use password</span>
+      <div style="flex: 1; height: 1px; background: var(--border);"></div>
+    </div>
+
+    <!-- Password login -->
+    <div style="text-align: left;">
+      <div style="margin-bottom: 1.25rem;">
+        <label style="display: block; font-size: 0.75rem; color: var(--ink-2); font-weight: 500; margin-bottom: 0.25rem;">Password</label>
+        <input id="password" type="password" placeholder="Your password" class="input-field"
+          onkeydown="if(event.key==='Enter') handlePasswordLogin()"/>
+      </div>
+      <button onclick="handlePasswordLogin()" class="btn-primary" style="width: 100%; justify-content: center;">Sign In with Password</button>
+    </div>
+  </div>
+</div>
+
+<script>
+let mediaRecorder, audioChunks = [], isRecording = false;
+
+/**
+ * Redirect helper — checks if user is admin, sends to correct page.
+ * Called after every successful login.
+ */
+function redirectAfterLogin(user) {
+    window.location.href = Auth.redirectUrl(user);
+}
+
+async function toggleVoiceLogin() {
+    const email = document.getElementById("email").value.trim();
+    if (!email) { showError("Please enter your email first."); return; }
+
+    if (!isRecording) {
+        const stream = await navigator.mediaDevices.getUserMedia({audio:true});
+        audioChunks  = [];
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+        mediaRecorder.onstop = () => submitVoice(new Blob(audioChunks, {type:"audio/wav"}));
+        mediaRecorder.start();
+        isRecording = true;
+        const btn = document.getElementById("btn-voice");
+        btn.style.borderColor = "var(--forest)";
+        btn.style.backgroundColor = "rgba(28, 58, 44, 0.05)";
+        btn.style.color = "var(--forest)";
+        document.getElementById("voice-status").innerHTML = `<span style="color:var(--gold);">🔴</span> Listening… click to stop.`;
+        // Auto-stop after 5s
+        setTimeout(() => {
+            if (isRecording) {
+                mediaRecorder.stop();
+                mediaRecorder.stream.getTracks().forEach(t => t.stop());
+                isRecording = false;
+                btn.style.borderColor = "var(--border-mid)";
+                btn.style.backgroundColor = "var(--white)";
+                btn.style.color = "var(--ink-3)";
+            }
+        }, 5000);
+    } else {
+        mediaRecorder.stop();
+        mediaRecorder.stream.getTracks().forEach(t => t.stop());
+        isRecording = false;
+        const btn = document.getElementById("btn-voice");
+        btn.style.borderColor = "var(--border-mid)";
+        btn.style.backgroundColor = "var(--white)";
+        btn.style.color = "var(--ink-3)";
+        document.getElementById("voice-status").textContent = "Processing…";
+    }
+}
+
+async function submitVoice(blob) {
+    const fd = new FormData();
+    fd.append("audio", blob, "voice.wav");
+    fd.append("email", document.getElementById("email").value.trim());
+    document.getElementById("voice-status").textContent = "Verifying your voice…";
+
+    const res  = await fetch("/api/users/voice-login/", {method:"POST", body:fd});
+    const data = await res.json();
+
+    if (res.ok && data.verified) {
+        Auth.save(data.tokens, data.user);
+        document.getElementById("voice-status").textContent = "✓ Voice verified!";
+        document.getElementById("voice-status").className = "text-sm text-green-400 mt-3";
+        setTimeout(() => redirectAfterLogin(data.user), 1000);
+    } else {
+        showError(data.message || "Voice not recognised. Try again or use password.");
+        document.getElementById("voice-status").textContent = "Press the button to try again";
+    }
+}
+
+async function handlePasswordLogin() {
+    const email    = document.getElementById("email").value.trim();
+    const password = document.getElementById("password").value;
+
+    if (!email || !password) { showError("Please enter your email and password."); return; }
+
+    const res  = await fetch("/api/users/login/", {
+        method:  "POST",
+        headers: {"Content-Type": "application/json"},
+        body:    JSON.stringify({email, password})
+    });
+    const data = await res.json();
+
+    if (res.ok) {
+        Auth.save(data.tokens, data.user);
+        redirectAfterLogin(data.user);
+    } else {
+        showError(data.error || "Invalid credentials.");
+    }
+}
+
+function showError(msg) {
+    const e = document.getElementById("error-msg");
+    e.textContent = msg;
+    e.classList.remove("hidden");
+    setTimeout(() => e.classList.add("hidden"), 4000);
+}
+
+// If already logged in, redirect immediately
+document.addEventListener("DOMContentLoaded", () => {
+    if (Auth.isLoggedIn()) {
+        const user = Auth.getUser();
+        if (user) redirectAfterLogin(user);
+    }
+});
+</script>
+{% endblock %}

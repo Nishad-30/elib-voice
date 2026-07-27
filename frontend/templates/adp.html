@@ -1,0 +1,211 @@
+{% extends "admin_base.html" %}
+{% block title %}Dashboard — Admin{% endblock %}
+{% block page_id %}adp{% endblock %}
+{% block nav_dashboard %}active{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+{% block page_subtitle %}Overview of your library platform{% endblock %}
+
+{% block extra_head %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+{% endblock %}
+
+{% block content %}
+<!-- Stats Grid -->
+<div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+  <div class="stat-card flex items-center gap-4">
+    <div style="width: 3rem; height: 3rem; border-radius: 0.75rem; background: var(--cream-dark); display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid var(--border-mid);">
+      <svg class="w-6 h-6" style="color: var(--forest);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/></svg>
+    </div>
+    <div>
+      <p style="color: var(--ink-3); font-size: 0.75rem; margin-bottom: 0.25rem; font-weight: 500;">Total Users</p>
+      <p id="stat-users" style="font-size: 1.5rem; font-weight: 700; color: var(--ink);">—</p>
+    </div>
+  </div>
+  <div class="stat-card flex items-center gap-4">
+    <div style="width: 3rem; height: 3rem; border-radius: 0.75rem; background: var(--cream-dark); display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid var(--border-mid);">
+      <svg class="w-6 h-6" style="color: var(--forest);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+    </div>
+    <div>
+      <p style="color: var(--ink-3); font-size: 0.75rem; margin-bottom: 0.25rem; font-weight: 500;">Total Books</p>
+      <p id="stat-books" style="font-size: 1.5rem; font-weight: 700; color: var(--ink);">—</p>
+    </div>
+  </div>
+  <div class="stat-card flex items-center gap-4">
+    <div style="width: 3rem; height: 3rem; border-radius: 0.75rem; background: var(--gold-light); display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid rgba(176,125,42,0.3);">
+      <svg class="w-6 h-6" style="color: var(--gold);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+    </div>
+    <div>
+      <p style="color: var(--ink-3); font-size: 0.75rem; margin-bottom: 0.25rem; font-weight: 500;">Pending Requests</p>
+      <p id="stat-requests" style="font-size: 1.5rem; font-weight: 700; color: var(--gold);">—</p>
+    </div>
+  </div>
+  <div class="stat-card flex items-center gap-4">
+    <div style="width: 3rem; height: 3rem; border-radius: 0.75rem; background: #e6f4ea; display: flex; align-items: center; justify-content: center; flex-shrink: 0; border: 1px solid #cce8d6;">
+      <svg class="w-6 h-6" style="color: #1e8e3e;" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>
+    </div>
+    <div>
+      <p style="color: var(--ink-3); font-size: 0.75rem; margin-bottom: 0.25rem; font-weight: 500;">Today's Logins</p>
+      <p id="stat-logins" style="font-size: 1.5rem; font-weight: 700; color: #1e8e3e;">—</p>
+    </div>
+  </div>
+</div>
+
+<!-- Chart + Quick Actions Row -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+  <!-- Chart -->
+  <div class="lg:col-span-2 glass p-6">
+    <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; font-weight: 700; color: var(--ink); margin-bottom: 1rem;">Daily Active Users — Last 30 Days</h2>
+    <canvas id="login-chart" height="90"></canvas>
+  </div>
+  <!-- Quick Actions -->
+  <div class="glass p-6">
+    <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; font-weight: 700; color: var(--ink); margin-bottom: 1rem;">Quick Actions</h2>
+    <div class="space-y-3">
+      <a href="/admin/books/" class="flex items-center gap-3 p-3 transition group" style="background: var(--cream); border-radius: 0.5rem; text-decoration: none; border: 1px solid var(--border-mid);" onmouseover="this.style.borderColor='var(--forest)'" onmouseout="this.style.borderColor='var(--border-mid)'">
+        <div style="width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; background: var(--cream-dark); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--forest);">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </div>
+        <div>
+          <p style="font-size: 0.9rem; font-weight: 600; color: var(--ink);">Add New Book</p>
+          <p style="font-size: 0.75rem; color: var(--ink-3);">Upload PDF + cover</p>
+        </div>
+      </a>
+      <a href="/admin/requests/" class="flex items-center gap-3 p-3 transition" style="background: var(--cream); border-radius: 0.5rem; text-decoration: none; border: 1px solid var(--border-mid);" onmouseover="this.style.borderColor='var(--forest)'" onmouseout="this.style.borderColor='var(--border-mid)'">
+        <div style="width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; background: var(--gold-light); display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: var(--gold);">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2"/></svg>
+        </div>
+        <div>
+          <p style="font-size: 0.9rem; font-weight: 600; color: var(--ink);">Review Requests</p>
+          <p style="font-size: 0.75rem; color: var(--ink-3);" id="qa-pending-text">Loading…</p>
+        </div>
+      </a>
+      <a href="/admin/users/" class="flex items-center gap-3 p-3 transition" style="background: var(--cream); border-radius: 0.5rem; text-decoration: none; border: 1px solid var(--border-mid);" onmouseover="this.style.borderColor='var(--forest)'" onmouseout="this.style.borderColor='var(--border-mid)'">
+        <div style="width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; background: #f3e8ff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #7e22ce;">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/></svg>
+        </div>
+        <div>
+          <p style="font-size: 0.9rem; font-weight: 600; color: var(--ink);">Manage Users</p>
+          <p style="font-size: 0.75rem; color: var(--ink-3);" id="qa-users-text">Loading…</p>
+        </div>
+      </a>
+      <a href="/admin/signup/" class="flex items-center gap-3 p-3 transition" style="background: var(--cream); border-radius: 0.5rem; text-decoration: none; border: 1px solid var(--border-mid);" onmouseover="this.style.borderColor='var(--forest)'" onmouseout="this.style.borderColor='var(--border-mid)'">
+        <div style="width: 2.25rem; height: 2.25rem; border-radius: 0.5rem; background: #e6f4ea; display: flex; align-items: center; justify-content: center; flex-shrink: 0; color: #1e8e3e;">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+        </div>
+        <div>
+          <p style="font-size: 0.9rem; font-weight: 600; color: var(--ink);">Add New Admin</p>
+          <p style="font-size: 0.75rem; color: var(--ink-3);">Create admin account</p>
+        </div>
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- Pending Book Requests Table -->
+<div class="glass overflow-hidden">
+  <div class="flex items-center justify-between px-6 py-4" style="border-bottom: 1px solid var(--border);">
+    <h2 style="font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; font-weight: 700; color: var(--ink);">Pending Book Requests</h2>
+    <a href="/admin/requests/" style="color: var(--forest); font-size: 0.85rem; font-weight: 500; text-decoration: none;">View all →</a>
+  </div>
+  <div class="overflow-x-auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Book Title</th>
+          <th>Author</th>
+          <th>Requested By</th>
+          <th>Date</th>
+          <th>Notes</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="requests-table">
+        <tr><td colspan="6" style="text-align: center; color: var(--ink-4); padding: 2rem;">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+    const res  = await Auth.api("GET", "/api/admin/stats/");
+    const data = await res.json();
+
+    document.getElementById("stat-users").textContent    = data.total_users;
+    document.getElementById("stat-books").textContent    = data.total_books;
+    document.getElementById("stat-requests").textContent = data.pending_requests;
+    document.getElementById("qa-pending-text").textContent = `${data.pending_requests} pending`;
+    document.getElementById("qa-users-text").textContent   = `${data.total_users} registered`;
+
+    const todayStr = new Date().toISOString().split("T")[0];
+    const today    = data.daily_logins.find(d => d.login_date === todayStr);
+    document.getElementById("stat-logins").textContent = today?.count || 0;
+
+    // Chart
+    const ctx = document.getElementById("login-chart").getContext("2d");
+    new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: data.daily_logins.map(d => {
+                const dt = new Date(d.login_date);
+                return `${dt.getMonth()+1}/${dt.getDate()}`;
+            }),
+            datasets: [{
+                label: "Logins",
+                data: data.daily_logins.map(d => d.count),
+                backgroundColor: "rgba(28, 58, 44, 0.4)",
+                borderColor: "#1C3A2C",
+                borderWidth: 2,
+                borderRadius: 4,
+                hoverBackgroundColor: "rgba(28, 58, 44, 0.6)"
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: { ticks: { color: "#64748b", font: { size: 11 } }, grid: { color: "#e2e8f0" } },
+                y: { ticks: { color: "#64748b" }, grid: { color: "#e2e8f0" }, beginAtZero: true }
+            }
+        }
+    });
+
+    loadPendingRequests();
+});
+
+async function loadPendingRequests() {
+    const res    = await Auth.api("GET", "/api/admin/requests/");
+    const data   = await res.json();
+    const pending = data.filter(r => r.status === "pending").slice(0, 5);
+    const tbody  = document.getElementById("requests-table");
+
+    if (!pending.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="text-center text-gray-500 py-8">No pending requests 🎉</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = pending.map(r => `
+      <tr>
+        <td class="font-medium text-slate-900">${r.book_title}</td>
+        <td class="text-slate-500">${r.author || "—"}</td>
+        <td class="text-slate-500">${r.user_name}</td>
+        <td class="text-slate-500 text-xs">${new Date(r.requested_at).toLocaleDateString()}</td>
+        <td class="text-slate-500 text-xs max-w-xs truncate">${r.notes || "—"}</td>
+        <td>
+          <div class="flex items-center gap-2">
+            <button onclick="reviewRequest(${r.id},'approved')" class="btn-primary text-xs py-1 px-3">Approve</button>
+            <button onclick="reviewRequest(${r.id},'rejected')" class="btn-danger text-xs py-1 px-3">Reject</button>
+          </div>
+        </td>
+      </tr>`).join("");
+}
+
+async function reviewRequest(id, status) {
+    const res = await Auth.api("PATCH", `/api/admin/requests/${id}/`, { status });
+    if (res.ok) { showToast(`Request ${status}.`); loadPendingRequests(); }
+    else showToast("Failed to update request.", "error");
+}
+</script>
+{% endblock %}

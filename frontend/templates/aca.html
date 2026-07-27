@@ -1,0 +1,370 @@
+{% extends "base.html" %}
+{% block title %}AI Book Assistant — E-lib Voice{% endblock %}
+{% block page_id %}aca{% endblock %}
+{% block extra_head %}
+<!-- Markdown renderer + sanitizer -->
+<script src="https://cdn.jsdelivr.net/npm/marked@9/marked.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/dompurify@3/dist/purify.min.js"></script>
+<style>
+  /* Markdown prose styles for AI responses */
+  .prose-ai h1, .prose-ai h2, .prose-ai h3 {
+    color: var(--ink);
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 700;
+    margin: .75rem 0 .4rem;
+    line-height: 1.3;
+  }
+  .prose-ai h1 { font-size: 1.25rem; }
+  .prose-ai h2 { font-size: 1.1rem; color: var(--forest); }
+  .prose-ai h3 { font-size: 1rem; color: var(--forest-light); }
+  .prose-ai p  { margin: .4rem 0; line-height: 1.65; color: var(--ink-2); font-size: 0.95rem; }
+  .prose-ai strong { color: var(--ink); font-weight: 600; }
+  .prose-ai em     { color: var(--ink-3); font-style: italic; }
+  .prose-ai ul, .prose-ai ol { padding-left: 1.25rem; margin: .4rem 0; color: var(--ink-2); font-size: 0.95rem; }
+  .prose-ai ul li  { list-style: disc;   margin: .2rem 0; }
+  .prose-ai ol li  { list-style: decimal; margin: .2rem 0; }
+  .prose-ai code   {
+    background: var(--cream-dark);
+    color: var(--forest);
+    padding: .1rem .3rem;
+    border-radius: .25rem;
+    font-size: .85em;
+    font-family: 'Outfit', monospace;
+  }
+  .prose-ai blockquote {
+    border-left: 3px solid var(--forest);
+    padding-left: .75rem;
+    color: var(--ink-3);
+    margin: .5rem 0;
+    font-style: italic;
+  }
+  .prose-ai hr { border-color: var(--border); margin: .6rem 0; }
+  .prose-ai a  { color: var(--forest); text-decoration: underline; }
+</style>
+{% endblock %}
+{% block nav_links %}
+  <div style="display: flex; align-items: center; gap: 2rem;">
+    <a href="/dashboard/" class="nav-link">Dashboard</a>
+    <a href="/search/"    class="nav-link">Search</a>
+    <button onclick="Auth.clear();window.location.href='/login/'" style="color: #b91c1c; font-size: 0.85rem; font-weight: 500; background: transparent; border: none; cursor: pointer;">Logout</button>
+  </div>
+{% endblock %}
+{% block content %}
+<div class="flex h-[calc(100vh-4rem)] overflow-hidden" style="background: var(--cream);">
+
+  <!-- Sidebar: chat history -->
+  <div class="w-72 flex flex-col flex-shrink-0 z-10" style="background: var(--cream-dark); border-right: 1px solid var(--border);">
+    <div class="p-4" style="border-bottom: 1px solid var(--border);">
+      <button onclick="Chatbot.newChat()" class="btn-primary w-full text-sm flex items-center justify-center gap-2 transition" style="font-size: 0.95rem; padding: 0.6rem;">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        New Chat
+      </button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-3" id="session-sidebar">
+      <p style="color: var(--ink-4); font-size: 0.8rem; text-align: center; margin-top: 2rem;">Loading history…</p>
+    </div>
+  </div>
+
+  <!-- Chat area -->
+  <div class="flex-1 flex flex-col" style="background: var(--cream);">
+    <!-- Chat header -->
+    <div class="px-6 py-4 flex items-center justify-between z-10" style="background: var(--white); border-bottom: 1px solid var(--border); box-shadow: var(--shadow-sm);">
+      <div>
+        <h2 id="chat-title" style="font-family: 'Cormorant Garamond', serif; font-size: 1.3rem; font-weight: 700; color: var(--ink);">AI Book Assistant</h2>
+        <p id="book-ctx" class="hidden font-medium mt-0.5" style="color: var(--forest); font-size: 0.8rem;"></p>
+      </div>
+      <div class="flex items-center gap-2">
+        <span style="width: 8px; height: 8px; border-radius: 50%; background: var(--forest);" class="animate-pulse"></span>
+        <span style="font-size: 0.8rem; color: var(--ink-3); font-weight: 500;">Powered by Mistral via RAG</span>
+      </div>
+    </div>
+
+    <!-- Messages -->
+    <div id="chat-messages" class="flex-1 overflow-y-auto p-6 space-y-4">
+      <!-- Welcome message -->
+      <div class="flex gap-3">
+        <div style="width: 2rem; height: 2rem; border-radius: 50%; background: var(--gold-light); display: flex; align-items: center; justify-content: center; flex-shrink: 0; outline: 1px solid rgba(176,125,42,0.3); margin-top: 0.25rem;">
+          <svg class="w-4 h-4" style="color: var(--gold);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+        </div>
+        <div class="px-4 py-3 max-w-4xl" style="background: var(--white); border: 1px solid var(--border); border-radius: 1rem; border-top-left-radius: 0.2rem; box-shadow: var(--shadow-sm);">
+          <p style="font-size: 0.95rem; color: var(--ink-2); line-height: 1.6;">Hello! I'm your AI book assistant. I have deep knowledge of all books in the library. Ask me anything — character analysis, plot summaries, themes, comparisons, and more!</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Typing indicator -->
+    <div id="typing-indicator" class="hidden px-6 pb-2">
+      <div class="flex gap-3">
+        <div style="width: 2rem; height: 2rem; border-radius: 50%; background: var(--gold-light); display: flex; align-items: center; justify-content: center; flex-shrink: 0; outline: 1px solid rgba(176,125,42,0.3);">
+          <svg class="w-4 h-4" style="color: var(--gold);" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"/></svg>
+        </div>
+        <div class="px-4 py-3" style="background: var(--white); border: 1px solid var(--border); border-radius: 1rem; border-top-left-radius: 0.2rem; box-shadow: var(--shadow-sm);">
+          <div class="flex gap-1 items-center h-4">
+            <div style="width: 6px; height: 6px; border-radius: 50%; background: var(--border-mid);" class="animate-bounce" style="animation-delay:0ms"></div>
+            <div style="width: 6px; height: 6px; border-radius: 50%; background: var(--border-mid);" class="animate-bounce" style="animation-delay:150ms"></div>
+            <div style="width: 6px; height: 6px; border-radius: 50%; background: var(--border-mid);" class="animate-bounce" style="animation-delay:300ms"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Input area -->
+    <div class="p-4 z-10" style="background: var(--white); border-top: 1px solid var(--border); box-shadow: var(--shadow-sm);">
+      <div class="flex gap-3 items-end">
+        <div class="flex-1 relative">
+          <textarea id="chat-input"
+            rows="1"
+            placeholder="Ask anything about a book…"
+            class="input-field resize-none pr-12 max-h-32 overflow-y-auto"
+            onkeydown="handleKey(event)"
+            oninput="this.style.height='auto';this.style.height=this.scrollHeight+'px'"></textarea>
+        </div>
+        <button onclick="Chatbot.sendMessage()" class="btn-primary flex-shrink-0" style="padding: 0.75rem 1rem;">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        </button>
+      </div>
+      <p style="color: var(--ink-4); font-size: 0.75rem; text-align: center; margin-top: 0.5rem; font-weight: 500;">Powered by Mistral AI · Grounded in your library's books</p>
+    </div>
+  </div>
+</div>
+
+<!-- ── Rename modal ──────────────────────────────────────────── -->
+<div id="rename-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center">
+  <div class="rounded-2xl p-6 w-full max-w-sm mx-4" style="background: var(--white); box-shadow: var(--shadow-lg); border: 1px solid var(--border);">
+    <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; font-weight: 700; color: var(--ink); margin-bottom: 1rem;">Rename Chat</h3>
+    <input id="rename-input" type="text" maxlength="200"
+      class="input-field w-full mb-4"
+      placeholder="Enter new name…"
+      onkeydown="if(event.key==='Enter'){event.preventDefault();Chatbot.confirmRename();}if(event.key==='Escape')Chatbot.closeRenameModal();"/>
+    <div class="flex gap-3">
+      <button onclick="Chatbot.confirmRename()" class="btn-primary flex-1" style="justify-content: center;">Save</button>
+      <button onclick="Chatbot.closeRenameModal()" class="btn-ghost flex-1" style="justify-content: center;">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- ── Delete confirmation modal ────────────────────────────── -->
+<div id="delete-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center">
+  <div class="rounded-2xl p-6 w-full max-w-sm mx-4" style="background: var(--white); box-shadow: var(--shadow-lg); border: 1px solid var(--border);">
+    <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; font-weight: 700; color: var(--ink); margin-bottom: 0.5rem;">Delete Chat?</h3>
+    <p style="color: var(--ink-3); font-size: 0.9rem; margin-bottom: 1.5rem;">This conversation will be permanently deleted.</p>
+    <div class="flex gap-3">
+      <button onclick="Chatbot.confirmDelete()" class="btn-danger flex-1" style="justify-content: center;">Delete</button>
+      <button onclick="Chatbot.closeDeleteModal()" class="btn-ghost flex-1" style="justify-content: center;">Cancel</button>
+    </div>
+  </div>
+</div>
+
+<script>
+window._pageContext = () => ({
+  chat_session_id:      Chatbot.sessionId,
+  last_messages:        Chatbot.recentMessages(),
+  current_book_context: document.getElementById("book-ctx")?.textContent || null,
+});
+
+const Chatbot = {
+    sessionId:       null,
+    _renameTargetId: null,
+    _deleteTargetId: null,
+
+    // ── Init ─────────────────────────────────────────────────────────────
+    async init() {
+        if (!Auth.requireAuth()) return;
+        await this.loadSidebar();
+        const res  = await Auth.api("GET", "/api/chatbot/active/");
+        const data = await res.json();
+        this.sessionId = data.session_id;
+        if (window._pendingChatQuery) {
+            document.getElementById("chat-input").value = window._pendingChatQuery;
+            window._pendingChatQuery = null;
+            await this.sendMessage();
+        }
+    },
+
+    // ── Send message ─────────────────────────────────────────────────────
+    async sendMessage() {
+        const inp  = document.getElementById("chat-input");
+        const text = inp.value.trim();
+        if (!text) return;
+        inp.value = ""; inp.style.height = "auto";
+        this.appendMsg("user", text);
+        document.getElementById("typing-indicator").classList.remove("hidden");
+        this.scrollBottom();
+
+        const res  = await Auth.api("POST", "/api/chatbot/ask/", {message: text, session_id: this.sessionId});
+        const data = await res.json();
+        document.getElementById("typing-indicator").classList.add("hidden");
+
+        if (res.ok) {
+            this.sessionId = data.session_id;
+            this.appendMsg("assistant", data.response);
+            if (data.session_title) document.getElementById("chat-title").textContent = data.session_title;
+            if (data.book_context) {
+                const bctx = document.getElementById("book-ctx");
+                bctx.textContent = `📚 ${data.book_context}`; bctx.classList.remove("hidden");
+            }
+            this.loadSidebar();
+        } else {
+            this.appendMsg("assistant", "Something went wrong. Please try again.");
+        }
+        this.scrollBottom();
+    },
+
+    // ── New chat ─────────────────────────────────────────────────────────
+    async newChat() {
+        const res  = await Auth.api("POST", "/api/chatbot/new/");
+        const data = await res.json();
+        this.sessionId = data.session_id;
+        document.getElementById("chat-messages").innerHTML = "";
+        document.getElementById("chat-title").textContent = "AI Book Assistant";
+        document.getElementById("book-ctx").classList.add("hidden");
+        this.loadSidebar();
+    },
+
+    // ── Load session ─────────────────────────────────────────────────────
+    async loadSession(id) {
+        const res  = await Auth.api("GET", `/api/chatbot/session/${id}/`);
+        const data = await res.json();
+        this.sessionId = data.session_id || id;
+        document.getElementById("chat-title").textContent = data.title;
+        const el = document.getElementById("chat-messages");
+        el.innerHTML = "";
+        data.messages.forEach(m => this.appendMsg(m.role, m.content));
+        if (data.book_context_title) {
+            const bctx = document.getElementById("book-ctx");
+            bctx.textContent = `📚 ${data.book_context_title}`; bctx.classList.remove("hidden");
+        }
+        this.scrollBottom();
+        this.loadSidebar();
+    },
+
+    // ── Sidebar (with rename + delete per chat) ──────────────────────────
+    async loadSidebar() {
+        const res  = await Auth.api("GET", "/api/chatbot/history/");
+        const data = await res.json();
+        const sb   = document.getElementById("session-sidebar");
+        const groups = [["today","Today"],["yesterday","Yesterday"],["previous_7_days","Last 7 days"],["older","Older"]];
+        let html = "";
+        groups.forEach(([key, label]) => {
+            if (!data[key]?.length) return;
+            html += `<p style="font-size: 0.7rem; color: var(--ink-4); font-weight: 600; padding: 0 0.75rem; margin: 1rem 0 0.5rem 0; text-transform: uppercase; letter-spacing: 0.05em;">${label}</p>`;
+            data[key].forEach(s => {
+                const isActive = s.id === this.sessionId;
+                html += `
+                <div class="group flex items-center gap-1 rounded-lg transition pr-1 mb-1" style="${isActive ? 'background: var(--white); box-shadow: var(--shadow-sm); border: 1px solid var(--border-mid);' : 'border: 1px solid transparent; cursor: pointer;'}">
+                  <button onclick="Chatbot.loadSession(${s.id})" class="flex-1 text-left px-3 py-2 min-w-0" style="background: transparent; border: none;">
+                    <p style="font-size: 0.9rem; font-weight: ${isActive ? '600' : '500'}; color: var(--ink);" class="truncate">${s.title}</p>
+                    ${s.book_context_title ? `<p style="font-size: 0.75rem; color: var(--forest); font-weight: 500; margin-top: 0.15rem;" class="truncate">${s.book_context_title}</p>` : ''}
+                  </button>
+                  <button onclick="Chatbot.openRenameModal(${s.id}, ${JSON.stringify(s.title)})"
+                    title="Rename"
+                    class="opacity-0 group-hover:opacity-100 flex-shrink-0 flex items-center justify-center transition" style="width: 1.75rem; height: 1.75rem; color: var(--ink-3); background: transparent; border: none; border-radius: 0.375rem;">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                  </button>
+                  <button onclick="Chatbot.openDeleteModal(${s.id})"
+                    title="Delete"
+                    class="opacity-0 group-hover:opacity-100 flex-shrink-0 flex items-center justify-center transition" style="width: 1.75rem; height: 1.75rem; color: #b91c1c; background: transparent; border: none; border-radius: 0.375rem;">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a1 1 0 011-1h4a1 1 0 011 1v2"/></svg>
+                  </button>
+                </div>`;
+            });
+        });
+        sb.innerHTML = html || '<p style="color: var(--ink-4); font-size: 0.8rem; text-align: center; margin-top: 2rem;">No conversations yet.</p>';
+    },
+
+    // ── Rename ───────────────────────────────────────────────────────────
+    openRenameModal(id, currentTitle) {
+        this._renameTargetId = id;
+        const input = document.getElementById("rename-input");
+        input.value = currentTitle;
+        document.getElementById("rename-modal").classList.remove("hidden");
+        setTimeout(() => { input.focus(); input.select(); }, 50);
+    },
+    closeRenameModal() {
+        this._renameTargetId = null;
+        document.getElementById("rename-modal").classList.add("hidden");
+    },
+    async confirmRename() {
+        const id    = this._renameTargetId;
+        const title = document.getElementById("rename-input").value.trim();
+        if (!id || !title) return;
+        const res = await Auth.api("PATCH", `/api/chatbot/session/${id}/rename/`, {title});
+        if (res.ok) {
+            if (id === this.sessionId)
+                document.getElementById("chat-title").textContent = title;
+            await this.loadSidebar();
+        }
+        this.closeRenameModal();
+    },
+
+    // ── Delete ───────────────────────────────────────────────────────────
+    openDeleteModal(id) {
+        this._deleteTargetId = id;
+        document.getElementById("delete-modal").classList.remove("hidden");
+    },
+    closeDeleteModal() {
+        this._deleteTargetId = null;
+        document.getElementById("delete-modal").classList.add("hidden");
+    },
+    async confirmDelete() {
+        const id = this._deleteTargetId;
+        if (!id) return;
+        const res = await Auth.api("DELETE", `/api/chatbot/session/${id}/delete/`);
+        if (res.ok) {
+            if (id === this.sessionId) await this.newChat();
+            else await this.loadSidebar();
+        }
+        this.closeDeleteModal();
+    },
+
+    // ── Utilities ─────────────────────────────────────────────────────────
+    appendMsg(role, content) {
+        const el     = document.getElementById("chat-messages");
+        const isUser = role === "user";
+
+        // AI responses: render markdown → sanitize HTML → display
+        // User messages: escape as plain text (no markdown, no injection)
+        let bodyHtml;
+        if (!isUser) {
+            marked.setOptions({ breaks: true, gfm: true });
+            const rawHtml = marked.parse(content);
+            bodyHtml = `<div class="prose-ai">${DOMPurify.sanitize(rawHtml)}</div>`;
+        } else {
+            bodyHtml = `<p style="font-size: 0.95rem; color: var(--cream); line-height: 1.6;">${content.replace(/</g,"&lt;")}</p>`;
+        }
+
+        const avatarHtml = isUser 
+            ? `<div style="width: 2rem; height: 2rem; border-radius: 50%; background: var(--forest-light); border: 1px solid var(--forest); display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 0.25rem; color: var(--cream); font-weight: 700; font-size: 0.75rem;">U</div>`
+            : `<div style="width: 2rem; height: 2rem; border-radius: 50%; background: var(--gold-light); display: flex; align-items: center; justify-content: center; flex-shrink: 0; outline: 1px solid rgba(176,125,42,0.3); margin-top: 0.25rem; color: var(--gold); font-weight: 700; font-family: 'Cormorant Garamond', serif; font-size: 1rem;">AI</div>`;
+
+        const bubbleHtml = isUser
+            ? `<div class="px-4 py-3 max-w-4xl" style="background: var(--forest); color: var(--cream); border-radius: 1rem; border-top-right-radius: 0.2rem; box-shadow: var(--shadow-sm);">${bodyHtml}</div>`
+            : `<div class="px-4 py-3 max-w-4xl" style="background: var(--white); border: 1px solid var(--border); border-radius: 1rem; border-top-left-radius: 0.2rem; box-shadow: var(--shadow-sm);">${bodyHtml}</div>`;
+
+        el.insertAdjacentHTML("beforeend", `
+          <div class="flex gap-3 ${isUser ? 'flex-row-reverse' : ''}">
+            ${avatarHtml}
+            ${bubbleHtml}
+          </div>`);
+    },
+    scrollBottom() { const el=document.getElementById("chat-messages"); if(el) el.scrollTop=el.scrollHeight; },
+    recentMessages() {
+        const msgs = document.querySelectorAll("#chat-messages > div");
+        return [...msgs].slice(-5).map(m => ({
+            role:    m.classList.contains("flex-row-reverse") ? "user" : "assistant",
+            content: m.querySelector("p")?.textContent?.slice(0,80) || ""
+        }));
+    }
+};
+
+function handleKey(e) {
+    if (e.key==="Enter" && !e.shiftKey) { e.preventDefault(); Chatbot.sendMessage(); }
+}
+
+// Close modals on backdrop click
+document.getElementById("rename-modal").addEventListener("click", function(e) { if (e.target===this) Chatbot.closeRenameModal(); });
+document.getElementById("delete-modal").addEventListener("click", function(e) { if (e.target===this) Chatbot.closeDeleteModal(); });
+
+document.addEventListener("DOMContentLoaded", () => Chatbot.init());
+</script>
+{% endblock %}

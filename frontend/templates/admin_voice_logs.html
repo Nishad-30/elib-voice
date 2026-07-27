@@ -1,0 +1,178 @@
+{% extends "admin_base.html" %}
+{% block title %}Voice Bot Logs — Admin{% endblock %}
+{% block page_id %}admin_voice_logs{% endblock %}
+{% block page_title %}Voice Bot Logs{% endblock %}
+{% block page_subtitle %}Monitor voice commands, intent classification and routing{% endblock %}
+
+{% block content %}
+<!-- Summary cards -->
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+  <div class="stat-card text-center">
+    <p style="color: var(--ink-4); font-size: 0.78rem; font-weight: 500; margin-bottom: 0.25rem;">Total (7 days)</p>
+    <p id="vb-total"    style="font-size: 1.75rem; font-weight: 700; color: var(--ink); font-family: 'Cormorant Garamond', serif;">—</p>
+  </div>
+  <div class="stat-card text-center">
+    <p style="color: var(--ink-4); font-size: 0.78rem; font-weight: 500; margin-bottom: 0.25rem;">Commands</p>
+    <p id="vb-commands" style="font-size: 1.75rem; font-weight: 700; color: var(--forest); font-family: 'Cormorant Garamond', serif;">—</p>
+  </div>
+  <div class="stat-card text-center">
+    <p style="color: var(--ink-4); font-size: 0.78rem; font-weight: 500; margin-bottom: 0.25rem;">Chatbot Routed</p>
+    <p id="vb-chatbot"  style="font-size: 1.75rem; font-weight: 700; color: var(--gold); font-family: 'Cormorant Garamond', serif;">—</p>
+  </div>
+  <div class="stat-card text-center">
+    <p style="color: var(--ink-4); font-size: 0.78rem; font-weight: 500; margin-bottom: 0.25rem;">Failed</p>
+    <p id="vb-failed"   style="font-size: 1.75rem; font-weight: 700; color: #b91c1c; font-family: 'Cormorant Garamond', serif;">—</p>
+  </div>
+</div>
+
+<!-- Top intents + System Info -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-6">
+
+  <!-- Top intents bar chart -->
+  <div class="card" style="padding: 1.25rem;">
+    <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.15rem; font-weight: 700; color: var(--ink); margin-bottom: 1rem;">Top Intents</h3>
+    <div id="top-intents" style="display: flex; flex-direction: column; gap: 0.6rem;"></div>
+  </div>
+
+  <!-- System Info -->
+  <div class="card lg:col-span-2" style="padding: 1.25rem;">
+    <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.15rem; font-weight: 700; color: var(--ink); margin-bottom: 1rem;">System Info</h3>
+    <div style="display: flex; flex-direction: column; gap: 0;">
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0; border-bottom: 1px solid var(--border);">
+        <span style="color: var(--ink-3); font-size: 0.9rem;">STT Backend</span>
+        <span id="stt-backend" class="badge badge-green" style="font-size: 0.78rem;">Loading…</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0; border-bottom: 1px solid var(--border);">
+        <span style="color: var(--ink-3); font-size: 0.9rem;">Speaker Verification</span>
+        <span class="badge badge-green" style="font-size: 0.78rem;">Resemblyzer</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0; border-bottom: 1px solid var(--border);">
+        <span style="color: var(--ink-3); font-size: 0.9rem;">TTS Engine</span>
+        <span class="badge badge-green" style="font-size: 0.78rem;">gTTS</span>
+      </div>
+      <div style="display: flex; justify-content: space-between; align-items: center; padding: 0.65rem 0;">
+        <span style="color: var(--ink-3); font-size: 0.9rem;">Intent Classifier</span>
+        <span class="badge badge-green" style="font-size: 0.78rem;">TF-IDF + LogisticRegression</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Recent logs table -->
+<div class="card" style="overflow: hidden; padding: 0;">
+  <div style="display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border);">
+    <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.15rem; font-weight: 700; color: var(--ink);">Recent Voice Commands <span style="color: var(--ink-4); font-size: 0.85rem; font-weight: 400;">(last 100)</span></h3>
+    <div style="display: flex; gap: 0.5rem;">
+      <select id="filter-route" onchange="filterLogs()" class="input-field" style="width: auto; padding: 0.3rem 0.6rem; font-size: 0.82rem;">
+        <option value="">All</option>
+        <option value="command">Commands</option>
+        <option value="chatbot">Chatbot</option>
+      </select>
+      <select id="filter-success" onchange="filterLogs()" class="input-field" style="width: auto; padding: 0.3rem 0.6rem; font-size: 0.82rem;">
+        <option value="">All</option>
+        <option value="true">Success</option>
+        <option value="false">Failed</option>
+      </select>
+    </div>
+  </div>
+  <div class="overflow-x-auto">
+    <table>
+      <thead>
+        <tr>
+          <th>Time</th>
+          <th>User</th>
+          <th>Page</th>
+          <th>Transcript</th>
+          <th>Intent</th>
+          <th>Conf.</th>
+          <th>Routed To</th>
+          <th>Action</th>
+          <th>ms</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="logs-table">
+        <tr><td colspan="10" style="text-align: center; color: var(--ink-4); padding: 2.5rem;">Loading…</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let allLogs = [];
+
+document.addEventListener("DOMContentLoaded", async () => {
+    const sRes   = await Auth.api("GET", "/api/voice-bot/stats/");
+    const sData  = await sRes.json();
+    const vbRes  = await Auth.api("GET", "/api/admin/voice-logs/");
+    const vbData = await vbRes.json();
+    allLogs = vbData.logs || [];
+
+    const w = sData.voice_bot_week || {};
+    document.getElementById("vb-total").textContent    = w.total    || 0;
+    document.getElementById("vb-commands").textContent = w.commands || 0;
+    document.getElementById("vb-chatbot").textContent  = w.chatbot  || 0;
+    document.getElementById("vb-failed").textContent   = w.failed   || 0;
+    document.getElementById("stt-backend").textContent = sData.stt_backend || "unknown";
+
+    renderTopIntents(vbData.top_intents?.length ? vbData.top_intents : (sData.top_intents || []));
+    renderLogs(allLogs);
+});
+
+function renderTopIntents(intents) {
+    const max = intents[0]?.count || 1;
+    document.getElementById("top-intents").innerHTML = intents.slice(0, 8).map(i => `
+      <div style="display: flex; align-items: center; gap: 0.5rem;">
+        <span style="color: var(--ink-3); font-size: 0.8rem; width: 9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${i.detected_intent || "(empty)"}</span>
+        <div style="flex: 1; background: var(--cream-dark); border-radius: 9999px; height: 6px;">
+          <div style="background: var(--forest); height: 6px; border-radius: 9999px; width:${(i.count/max*100).toFixed(0)}%; transition: width 0.3s;"></div>
+        </div>
+        <span style="color: var(--ink-4); font-size: 0.8rem; width: 1.5rem; text-align: right;">${i.count}</span>
+      </div>`).join("") || '<p style="color: var(--ink-4); font-size: 0.9rem;">No data yet.</p>';
+}
+
+function filterLogs() {
+    const route   = document.getElementById("filter-route").value;
+    const success = document.getElementById("filter-success").value;
+    let filtered  = allLogs;
+    if (route)   filtered = filtered.filter(l => l.routed_to === route);
+    if (success) filtered = filtered.filter(l => String(l.success) === success);
+    renderLogs(filtered);
+}
+
+function renderLogs(logs) {
+    const tbody = document.getElementById("logs-table");
+    if (!logs.length) {
+        tbody.innerHTML = '<tr><td colspan="10" style="text-align: center; color: var(--ink-4); padding: 2rem;">No logs found.</td></tr>';
+        return;
+    }
+    const confColor = c => c > 0.7 ? "var(--forest)" : c > 0.4 ? "var(--gold)" : "#b91c1c";
+    tbody.innerHTML = logs.map(l => {
+        const dt   = new Date(l.timestamp);
+        const date = dt.toLocaleDateString();
+        const time = dt.toLocaleTimeString();
+        const routeBadge = l.routed_to === "chatbot"
+            ? `<span style="font-size:0.72rem; padding:0.15rem 0.5rem; border-radius:4px; background:rgba(176,125,42,0.1); color:var(--gold); border:1px solid rgba(176,125,42,0.25); font-weight:600;">${l.routed_to}</span>`
+            : `<span style="font-size:0.72rem; padding:0.15rem 0.5rem; border-radius:4px; background:rgba(28,58,44,0.08); color:var(--forest); border:1px solid rgba(28,58,44,0.2); font-weight:600;">${l.routed_to || "—"}</span>`;
+        const statusBadge = l.success
+            ? `<span class="badge badge-green" style="font-size:0.72rem;">OK</span>`
+            : `<span class="badge badge-red"   style="font-size:0.72rem;">FAIL</span>`;
+        return `<tr>
+          <td style="color:var(--ink-4); font-size:0.78rem; white-space:nowrap;">${date}<br/>${time}</td>
+          <td style="color:var(--ink-2); font-size:0.82rem;">${l.user || "—"}</td>
+          <td><span class="badge badge-gray" style="font-size:0.72rem;">${l.page || "—"}</span></td>
+          <td style="max-width:180px;"><span style="color:var(--ink-2); font-size:0.82rem; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; display:block;" title="${l.transcript || ""}">${l.transcript || "—"}</span></td>
+          <td style="color:var(--ink-3); font-size:0.82rem;">${l.intent || "—"}</td>
+          <td style="font-size:0.82rem; font-weight:600; color:${confColor(l.confidence)};">${l.confidence ? (l.confidence*100).toFixed(0)+"%" : "—"}</td>
+          <td>${routeBadge}</td>
+          <td style="color:var(--ink-3); font-size:0.82rem;">${l.action || "—"}</td>
+          <td style="color:var(--ink-4); font-size:0.78rem;">${l.time_ms || 0}</td>
+          <td>${statusBadge}</td>
+        </tr>`;
+    }).join("");
+}
+</script>
+{% endblock %}
+

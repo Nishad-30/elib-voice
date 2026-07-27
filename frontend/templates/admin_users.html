@@ -1,0 +1,120 @@
+{% extends "admin_base.html" %}
+{% block title %}Users — Admin{% endblock %}
+{% block page_id %}admin_users{% endblock %}
+{% block nav_users %}active{% endblock %}
+{% block page_title %}Users{% endblock %}
+{% block page_subtitle %}All registered users on the platform{% endblock %}
+
+{% block content %}
+<!-- Stats row -->
+<div class="grid grid-cols-3 gap-4 mb-6">
+  <div class="stat-card text-center">
+    <p class="text-gray-400 text-xs mb-1">Total Users</p>
+    <p id="u-total" class="text-2xl font-bold text-white">—</p>
+  </div>
+  <div class="stat-card text-center">
+    <p class="text-gray-400 text-xs mb-1">Voice Enrolled</p>
+    <p id="u-voice" class="text-2xl font-bold text-cyan-400">—</p>
+  </div>
+  <div class="stat-card text-center">
+    <p class="text-gray-400 text-xs mb-1">Profile Completed</p>
+    <p id="u-profile" class="text-2xl font-bold text-green-400">—</p>
+  </div>
+</div>
+
+<!-- Search bar -->
+<div class="mb-4 flex gap-3">
+  <input id="user-search" type="text" placeholder="Search by username or email…"
+    oninput="filterUsers()" class="input-field max-w-sm"/>
+</div>
+
+<!-- Users table -->
+<div class="glass rounded-xl overflow-hidden">
+  <table>
+    <thead>
+      <tr>
+        <th>User</th>
+        <th>Email</th>
+        <th>Joined</th>
+        <th>Voice</th>
+        <th>Profile</th>
+        <th>Genres</th>
+        <th>Books Read</th>
+      </tr>
+    </thead>
+    <tbody id="users-table">
+      <tr><td colspan="7" class="text-center text-gray-500 py-10">Loading users…</td></tr>
+    </tbody>
+  </table>
+</div>
+<p id="users-count" class="text-gray-500 text-xs mt-3"></p>
+{% endblock %}
+
+{% block scripts %}
+<script>
+let allUsers = [];
+
+document.addEventListener("DOMContentLoaded", loadUsers);
+
+async function loadUsers() {
+    const res  = await Auth.api("GET", "/api/admin/users/");
+    allUsers   = await res.json();
+
+    document.getElementById("u-total").textContent   = allUsers.length;
+    document.getElementById("u-voice").textContent   = allUsers.filter(u=>u.voice_enrolled).length;
+    document.getElementById("u-profile").textContent = allUsers.filter(u=>u.profile_completed).length;
+
+    renderUsers(allUsers);
+}
+
+function filterUsers() {
+    const q = document.getElementById("user-search").value.toLowerCase();
+    renderUsers(allUsers.filter(u =>
+        u.username.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+    ));
+}
+
+function renderUsers(users) {
+    document.getElementById("users-count").textContent = `Showing ${users.length} of ${allUsers.length} users`;
+    const tbody = document.getElementById("users-table");
+
+    if (!users.length) {
+        tbody.innerHTML = '<tr><td colspan="7" class="text-center text-gray-500 py-8">No users found.</td></tr>';
+        return;
+    }
+
+    tbody.innerHTML = users.map(u => {
+        const genres = u.profile?.preferred_genres_list?.slice(0,3).join(", ") || "—";
+        const initials = (u.username||"?")[0].toUpperCase();
+        const joined   = new Date(u.created_at).toLocaleDateString();
+
+        return `
+          <tr>
+            <td>
+              <div class="flex items-center gap-3">
+                <div class="w-8 h-8 rounded-full bg-cyan-500/20 flex items-center justify-center text-cyan-400 font-bold text-sm flex-shrink-0">${initials}</div>
+                <div>
+                  <p class="font-medium text-white text-sm">${u.username}</p>
+                  <p class="text-gray-500 text-xs">${u.first_name || ""} ${u.last_name || ""}</p>
+                </div>
+              </div>
+            </td>
+            <td class="text-gray-400 text-sm">${u.email}</td>
+            <td class="text-gray-500 text-xs">${joined}</td>
+            <td>
+              <span class="badge ${u.voice_enrolled ? 'badge-green' : 'badge-gray'}">
+                ${u.voice_enrolled ? "✓ Enrolled" : "Not enrolled"}
+              </span>
+            </td>
+            <td>
+              <span class="badge ${u.profile_completed ? 'badge-green' : 'badge-yellow'}">
+                ${u.profile_completed ? "✓ Done" : "Pending"}
+              </span>
+            </td>
+            <td class="text-gray-400 text-xs max-w-[160px] truncate" title="${genres}">${genres}</td>
+            <td class="text-gray-400 text-sm">—</td>
+          </tr>`;
+    }).join("");
+}
+</script>
+{% endblock %}

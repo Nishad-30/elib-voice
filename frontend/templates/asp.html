@@ -1,0 +1,106 @@
+{% extends "admin_base.html" %}
+{% block title %}Add Admin — E-lib Voice{% endblock %}
+{% block page_id %}asp{% endblock %}
+{% block nav_admins %}active{% endblock %}
+{% block page_title %}Add Admin{% endblock %}
+{% block page_subtitle %}Create a new administrator account{% endblock %}
+
+{% block content %}
+<div class="max-w-xl">
+  <div class="glass rounded-2xl p-8">
+    <div id="success-msg" class="hidden bg-green-500/10 border border-green-500/30 text-green-400 text-sm rounded-xl p-4 mb-5 flex items-center gap-2">
+      <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+      <span id="success-text"></span>
+    </div>
+    <div id="error-msg" class="hidden bg-red-500/10 border border-red-500/30 text-red-400 text-sm rounded-xl p-4 mb-5"></div>
+
+    <div class="grid grid-cols-2 gap-4 mb-4">
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">First Name</label>
+        <input id="first_name" type="text" class="input-field" placeholder="John"/>
+      </div>
+      <div>
+        <label class="block text-xs text-gray-400 mb-1">Last Name</label>
+        <input id="last_name" type="text" class="input-field" placeholder="Doe"/>
+      </div>
+    </div>
+
+    <div class="mb-4">
+      <label class="block text-xs text-gray-400 mb-1">Username *</label>
+      <input id="username" type="text" class="input-field" placeholder="johndoe_admin"/>
+    </div>
+
+    <div class="mb-4">
+      <label class="block text-xs text-gray-400 mb-1">Email *</label>
+      <input id="email" type="email" class="input-field" placeholder="john@elib.com"/>
+    </div>
+
+    <div class="mb-4">
+      <label class="block text-xs text-gray-400 mb-1">Password *</label>
+      <input id="password" type="password" class="input-field" placeholder="Min 8 characters"/>
+    </div>
+
+    <div class="mb-6">
+      <label class="block text-xs text-gray-400 mb-1">Confirm Password *</label>
+      <input id="password2" type="password" class="input-field" placeholder="Repeat password"/>
+    </div>
+
+    <div class="glass rounded-xl p-4 mb-6">
+      <h4 class="text-xs font-semibold text-gray-300 mb-2">Admin Permissions</h4>
+      <ul class="text-xs text-gray-400 space-y-1">
+        <li class="flex items-center gap-2"><span class="text-green-400">✓</span> Add, edit, and delete books</li>
+        <li class="flex items-center gap-2"><span class="text-green-400">✓</span> Review and approve book requests</li>
+        <li class="flex items-center gap-2"><span class="text-green-400">✓</span> View all users and analytics</li>
+        <li class="flex items-center gap-2"><span class="text-green-400">✓</span> Access the admin panel</li>
+      </ul>
+    </div>
+
+    <button onclick="createAdmin()" id="btn-create" class="btn-primary w-full py-3 text-base">
+      Create Admin Account
+    </button>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+async function createAdmin() {
+    const btn = document.getElementById("btn-create");
+    btn.textContent = "Creating…"; btn.disabled = true;
+
+    const body = {
+        username:   document.getElementById("username").value.trim(),
+        email:      document.getElementById("email").value.trim(),
+        first_name: document.getElementById("first_name").value.trim(),
+        last_name:  document.getElementById("last_name").value.trim(),
+        password:   document.getElementById("password").value,
+        password2:  document.getElementById("password2").value,
+    };
+
+    if (!body.username || !body.email || !body.password) {
+        document.getElementById("error-msg").textContent = "Username, email and password are required.";
+        document.getElementById("error-msg").classList.remove("hidden");
+        btn.textContent = "Create Admin Account"; btn.disabled = false;
+        return;
+    }
+
+    const res  = await Auth.api("POST", "/api/users/admin/signup/", body);
+    const data = await res.json();
+
+    if (res.ok) {
+        document.getElementById("success-text").textContent = `Admin account for "${body.username}" created successfully!`;
+        document.getElementById("success-msg").classList.remove("hidden");
+        document.getElementById("error-msg").classList.add("hidden");
+        showToast(`Admin ${body.username} created!`);
+        ["username","email","first_name","last_name","password","password2"].forEach(id => document.getElementById(id).value = "");
+    } else {
+        const msgs = Object.entries(data).map(([k,v]) => `${k}: ${Array.isArray(v)?v.join(", "):v}`).join(" | ");
+        document.getElementById("error-msg").textContent = msgs;
+        document.getElementById("error-msg").classList.remove("hidden");
+        document.getElementById("success-msg").classList.add("hidden");
+    }
+
+    btn.textContent = "Create Admin Account"; btn.disabled = false;
+}
+</script>
+{% endblock %}

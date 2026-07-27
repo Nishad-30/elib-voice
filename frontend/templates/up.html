@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Profile Setup — E-lib Voice{% endblock %}
+{% block page_id %}up{% endblock %}
+{% block navbar %}{% endblock %}
+{% block content %}
+<div class="min-h-screen flex items-center justify-center px-4 py-12" style="background: var(--cream);">
+  <div class="card p-8 w-full max-w-lg" style="border-radius: 12px; margin-top: 2rem;">
+    <div class="text-center mb-8">
+      <h1 style="font-family: 'Cormorant Garamond', serif; font-size: 2.2rem; font-weight: 700; color: var(--ink); margin-bottom: 0.25rem;">One Last Step 🎉</h1>
+      <p style="color: var(--ink-3); font-size: 0.95rem;">Tell us about yourself so we can recommend the perfect books.</p>
+    </div>
+
+    <div id="error-msg" class="hidden" style="background: #fee2e2; border: 1px solid #fca5a5; color: #b91c1c; font-size: 0.85rem; border-radius: 6px; padding: 0.75rem; margin-bottom: 1rem;"></div>
+
+    <div style="margin-bottom: 1.25rem;">
+      <label style="display: block; font-size: 0.75rem; color: var(--ink-2); font-weight: 500; margin-bottom: 0.25rem;">Age</label>
+      <input id="age" type="number" min="5" max="120" placeholder="25" class="input-field"/>
+    </div>
+
+    <div style="margin-bottom: 1.5rem;">
+      <label style="display: block; font-size: 0.75rem; color: var(--ink-2); font-weight: 500; margin-bottom: 0.5rem;">Gender</label>
+      <div class="grid grid-cols-2 gap-2">
+        <button onclick="selectGender(this,'male')"   class="gender-btn btn-ghost py-2 text-sm" style="font-size: 0.85rem;">Male</button>
+        <button onclick="selectGender(this,'female')" class="gender-btn btn-ghost py-2 text-sm" style="font-size: 0.85rem;">Female</button>
+        <button onclick="selectGender(this,'other')"  class="gender-btn btn-ghost py-2 text-sm" style="font-size: 0.85rem;">Other</button>
+        <button onclick="selectGender(this,'prefer_not_to_say')" class="gender-btn btn-ghost py-2 text-sm" style="font-size: 0.85rem;">Prefer not to say</button>
+      </div>
+    </div>
+
+    <div class="mb-8">
+      <label style="display: block; font-size: 0.75rem; color: var(--ink-2); font-weight: 500; margin-bottom: 0.5rem;">Favourite Genres <span style="color: var(--ink-4); font-weight: 400;">(pick all that apply)</span></label>
+      <div class="grid grid-cols-3 gap-2" id="genre-grid">
+        {% for slug, label in genres %}{% endfor %}
+      </div>
+    </div>
+
+    <button onclick="saveProfile()" class="btn-primary" style="width: 100%; justify-content: center; font-size: 0.95rem; padding: 0.85rem;">Take me to my library →</button>
+  </div>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  if (!Auth.requireAuth()) return;
+  const genres = [
+    ["fiction","Fiction"],["non_fiction","Non-Fiction"],["mystery","Mystery"],
+    ["romance","Romance"],["sci_fi","Sci-Fi"],["fantasy","Fantasy"],
+    ["biography","Biography"],["history","History"],["thriller","Thriller"],
+    ["horror","Horror"],["self_help","Self-Help"],["psychology","Psychology"],
+    ["technology","Technology"],["programming","Programming"],["philosophy","Philosophy"],
+    ["poetry","Poetry"],["children","Children"],["young_adult","Young Adult"],
+  ];
+  const grid = document.getElementById("genre-grid");
+  genres.forEach(([slug, label]) => {
+    const btn = document.createElement("button");
+    btn.dataset.genre = slug;
+    btn.textContent = label;
+    btn.className = "genre-btn btn-ghost py-2 text-xs rounded-lg";
+    btn.onclick = () => {
+      const active = btn.dataset.selected === "true";
+      btn.dataset.selected = active ? "false" : "true";
+      
+      // Update inline styles to reflect state
+      if (!active) {
+          btn.style.borderColor = "var(--forest)";
+          btn.style.color = "var(--forest)";
+          btn.style.backgroundColor = "rgba(28, 58, 44, 0.04)";
+      } else {
+          btn.style.borderColor = "var(--border-mid)";
+          btn.style.color = "var(--ink-2)";
+          btn.style.backgroundColor = "transparent";
+      }
+    };
+    // Initialize default styles explicitly so toggle works cleanly
+    btn.style.borderColor = "var(--border-mid)";
+    btn.style.color = "var(--ink-2)";
+    btn.style.backgroundColor = "transparent";
+    grid.appendChild(btn);
+  });
+});
+
+let selectedGender = "";
+function selectGender(el, val) {
+  document.querySelectorAll(".gender-btn").forEach(b => {
+      b.style.borderColor = "var(--border-mid)";
+      b.style.color = "var(--ink-2)";
+      b.style.backgroundColor = "transparent";
+  });
+  el.style.borderColor = "var(--forest)";
+  el.style.color = "var(--forest)";
+  el.style.backgroundColor = "rgba(28, 58, 44, 0.04)";
+  selectedGender = val;
+}
+
+async function saveProfile() {
+  const genres = [...document.querySelectorAll("#genre-grid .genre-btn")].filter(b => b.dataset.selected === "true").map(b => b.dataset.genre);
+  const body = {
+    age:              parseInt(document.getElementById("age").value) || null,
+    gender:           selectedGender || null,
+    preferred_genres: genres,
+  };
+  const res  = await Auth.api("POST", "/api/users/complete-profile/", body);
+  const data = await res.json();
+  if (res.ok) {
+    const user = Auth.getUser(); user.profile_completed = true; localStorage.setItem("user",JSON.stringify(user));
+    window.location.href = Auth.redirectUrl(Auth.getUser()) || "/dashboard/";
+  } else {
+    document.getElementById("error-msg").textContent = JSON.stringify(data);
+    document.getElementById("error-msg").classList.remove("hidden");
+  }
+}
+</script>
+{% endblock %}

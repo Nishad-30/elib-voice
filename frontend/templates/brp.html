@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Request a Book — E-lib Voice{% endblock %}
+{% block page_id %}brp{% endblock %}
+{% block nav_links %}
+  <div class="flex items-center gap-3">
+    <a href="/dashboard/" class="text-gray-400 hover:text-white text-sm">← Dashboard</a>
+  </div>
+{% endblock %}
+{% block content %}
+<div class="max-w-xl mx-auto px-6 py-12">
+  <div class="glass rounded-2xl p-8">
+    <h1 class="text-2xl font-bold mb-2">Request a Book</h1>
+    <p class="text-gray-400 text-sm mb-6">Can't find what you're looking for? Let us know and we'll add it!</p>
+    <div id="success-msg" class="hidden bg-green-500/10 border border-green-500/30 text-green-400 text-sm rounded-lg p-3 mb-4">Request submitted! Our team will review it shortly.</div>
+    <div class="mb-4"><label class="block text-xs text-gray-400 mb-1">Book Title *</label><input id="book_title" type="text" class="input-field" placeholder="The Alchemist"/></div>
+    <div class="mb-4"><label class="block text-xs text-gray-400 mb-1">Author</label><input id="author" type="text" class="input-field" placeholder="Paulo Coelho"/></div>
+    <div class="mb-4"><label class="block text-xs text-gray-400 mb-1">Additional Notes</label><textarea id="notes" rows="3" class="input-field" placeholder="Any extra details…"></textarea></div>
+    <div class="mb-6"><label class="block text-xs text-gray-400 mb-1">Reference Link (optional)</label><input id="link" type="url" class="input-field" placeholder="https://…"/></div>
+    <button onclick="submitRequest()" class="btn-primary w-full">Submit Request</button>
+  </div>
+</div>
+<script>
+window._pageContext = () => ({
+    page: "brp",
+    book_title_input: document.getElementById("book_title")?.value || "",
+});
+
+document.addEventListener("DOMContentLoaded", () => { if(!Auth.requireAuth()) return; });
+async function submitRequest() {
+    const body = { book_title: document.getElementById("book_title").value, author: document.getElementById("author").value, notes: document.getElementById("notes").value, link: document.getElementById("link").value };
+    if (!body.book_title.trim()) { alert("Please enter a book title."); return; }
+    const res = await Auth.api("POST", "/api/books/request/", body);
+    if (res.ok) { document.getElementById("success-msg").classList.remove("hidden"); ["book_title","author","notes","link"].forEach(id=>document.getElementById(id).value=""); }
+}
+</script>
+{% endblock %}

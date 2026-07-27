@@ -1,0 +1,969 @@
+{% extends "base.html" %}
+{% block title %}E-lib Voice — Your Library, Commanded by Voice{% endblock %}
+{% block page_id %}mlp{% endblock %}
+
+{% block extra_head %}
+<style>
+  /* ── MLP-specific styles ──────────────────────────── */
+
+  /* Paper grain overlay for depth */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── MLP Navbar ───────────────────────── */
+  .mlp-nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 2.5rem;
+    background: rgba(247, 244, 238, 0.95);
+    border-bottom: 1px solid var(--border);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+  }
+  .mlp-nav-links {
+    display: flex;
+    align-items: center;
+    gap: 2.25rem;
+  }
+
+  /* ── Section utilities ───────────────── */
+  .section-label {
+    display: inline-block;
+    font-family: 'Outfit', sans-serif;
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--forest-light);
+    margin-bottom: 1.25rem;
+    padding: 0.3rem 0.8rem;
+    border: 1px solid rgba(58, 112, 87, 0.3);
+    border-radius: 2px;
+    background: rgba(58, 112, 87, 0.05);
+  }
+
+  /* ── Hero ────────────────────────────── */
+  .hero {
+    min-height: 100vh;
+    padding: 7rem 2.5rem 5rem;
+    display: flex;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* Subtle ruled-lines background on left side */
+  .hero::after {
+    content: '';
+    position: absolute;
+    top: 0; right: 0;
+    width: 50%;
+    height: 100%;
+    background: repeating-linear-gradient(
+      transparent,
+      transparent 47px,
+      rgba(194, 185, 174, 0.18) 47px,
+      rgba(194, 185, 174, 0.18) 48px
+    );
+    pointer-events: none;
+  }
+
+  .hero-inner {
+    max-width: 72rem;
+    margin: 0 auto;
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1.1fr 0.9fr;
+    gap: 5rem;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+
+  .hero-eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    color: var(--forest-light);
+    letter-spacing: 0.04em;
+    margin-bottom: 1.5rem;
+  }
+  .hero-eyebrow-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--gold);
+    animation: pulse-dot 2s infinite;
+  }
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%       { opacity: 0.5; transform: scale(0.75); }
+  }
+
+  .hero-h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(3.2rem, 6vw, 5.2rem);
+    font-weight: 700;
+    line-height: 1.08;
+    color: var(--ink);
+    margin-bottom: 1.6rem;
+    letter-spacing: -0.01em;
+  }
+  .hero-h1 em {
+    font-style: italic;
+    color: var(--forest);
+    position: relative;
+  }
+  .hero-h1 em::after {
+    content: '';
+    position: absolute;
+    bottom: 4px; left: 0; right: 0;
+    height: 2px;
+    background: var(--gold);
+    opacity: 0.6;
+    border-radius: 1px;
+  }
+
+  .hero-sub {
+    font-size: 1rem;
+    color: var(--ink-3);
+    line-height: 1.75;
+    max-width: 420px;
+    margin-bottom: 2.5rem;
+    font-weight: 300;
+  }
+
+  .hero-ctas {
+    display: flex;
+    align-items: center;
+    gap: 0.875rem;
+    flex-wrap: wrap;
+    margin-bottom: 2.5rem;
+  }
+
+  .hero-trust {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    color: var(--ink-4);
+    font-weight: 400;
+  }
+  .hero-trust-divider {
+    width: 3px;
+    height: 3px;
+    border-radius: 50%;
+    background: var(--border-mid);
+  }
+
+  /* ── Hero Demo Panel (right side) ────── */
+  .demo-panel {
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    position: relative;
+  }
+
+  .demo-topbar {
+    background: var(--cream-dark);
+    border-bottom: 1px solid var(--border);
+    padding: 0.65rem 1rem;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .demo-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .demo-topbar-title {
+    font-size: 0.72rem;
+    color: var(--ink-3);
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    margin-left: auto;
+    margin-right: auto;
+    font-family: 'Outfit', sans-serif;
+  }
+
+  .demo-body { padding: 1.25rem; }
+
+  .demo-mic-row {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1rem;
+    padding: 0.75rem;
+    background: var(--cream);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  .demo-mic-icon {
+    width: 34px; height: 34px;
+    border-radius: 50%;
+    background: var(--forest);
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .demo-wave {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: 1;
+  }
+  .demo-wave span {
+    display: block;
+    width: 2.5px;
+    border-radius: 9999px;
+    background: var(--forest-light);
+    animation: wave-bar 0.8s ease-in-out infinite alternate;
+  }
+  .demo-wave span:nth-child(1) { height: 8px;  animation-delay: 0ms;   }
+  .demo-wave span:nth-child(2) { height: 20px; animation-delay: 80ms;  }
+  .demo-wave span:nth-child(3) { height: 14px; animation-delay: 160ms; }
+  .demo-wave span:nth-child(4) { height: 24px; animation-delay: 240ms; }
+  .demo-wave span:nth-child(5) { height: 10px; animation-delay: 320ms; }
+  .demo-wave span:nth-child(6) { height: 18px; animation-delay: 400ms; }
+  .demo-wave span:nth-child(7) { height: 6px;  animation-delay: 480ms; }
+  @keyframes wave-bar {
+    from { transform: scaleY(0.35); opacity: 0.5; }
+    to   { transform: scaleY(1);    opacity: 1;   }
+  }
+  .demo-mic-label {
+    font-size: 0.72rem;
+    color: var(--forest);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    flex-shrink: 0;
+  }
+
+  .demo-command {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-style: italic;
+    color: var(--ink-2);
+    margin-bottom: 1.1rem;
+    padding-left: 0.1rem;
+  }
+  .demo-command::before {
+    content: '"';
+    color: var(--gold);
+    font-size: 1.4rem;
+    line-height: 0;
+    vertical-align: -4px;
+    margin-right: 2px;
+  }
+  .demo-command::after {
+    content: '"';
+    color: var(--gold);
+    font-size: 1.4rem;
+    line-height: 0;
+    vertical-align: -4px;
+    margin-left: 2px;
+  }
+
+  .demo-results-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--ink-4);
+    margin-bottom: 0.6rem;
+  }
+
+  .demo-book {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.65rem 0.7rem;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    margin-bottom: 0.5rem;
+    background: var(--white);
+    transition: border-color 0.15s;
+  }
+  .demo-book:hover { border-color: var(--border-mid); }
+
+  .demo-book-cover {
+    width: 34px;
+    height: 46px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .demo-book-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 0.15rem;
+    line-height: 1.2;
+  }
+  .demo-book-author {
+    font-size: 0.7rem;
+    color: var(--ink-4);
+  }
+  .demo-book-badge {
+    margin-left: auto;
+    font-size: 0.62rem;
+    font-weight: 600;
+    color: var(--forest-light);
+    background: rgba(58, 112, 87, 0.08);
+    border: 1px solid rgba(58, 112, 87, 0.2);
+    border-radius: 3px;
+    padding: 0.15rem 0.4rem;
+    letter-spacing: 0.04em;
+    flex-shrink: 0;
+  }
+
+  /* ── Divider ─────────────────────────── */
+  .ornament-divider {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    max-width: 72rem;
+    margin: 0 auto;
+    padding: 0 2.5rem;
+  }
+  .ornament-divider::before,
+  .ornament-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+  .ornament-divider-icon {
+    color: var(--border-mid);
+    font-size: 0.8rem;
+    letter-spacing: 0.3em;
+  }
+
+  /* ── Features ────────────────────────── */
+  .features-section {
+    padding: 6rem 2.5rem;
+    background: var(--white);
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+  .features-inner {
+    max-width: 72rem;
+    margin: 0 auto;
+  }
+  .features-header {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4rem;
+    align-items: end;
+    margin-bottom: 4rem;
+    padding-bottom: 2.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .features-h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.4rem, 4vw, 3.4rem);
+    font-weight: 600;
+    color: var(--ink);
+    line-height: 1.1;
+  }
+  .features-intro {
+    font-size: 0.95rem;
+    color: var(--ink-3);
+    line-height: 1.75;
+    font-weight: 300;
+    padding-top: 0.5rem;
+  }
+
+  .features-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0;
+  }
+  .feature-item {
+    padding: 2rem 2rem 2rem 0;
+    border-right: 1px solid var(--border);
+    padding-right: 2.5rem;
+  }
+  .feature-item:last-child { border-right: none; padding-right: 0; }
+  .feature-item:not(:first-child) { padding-left: 2.5rem; }
+
+  .feature-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 0.85rem;
+    font-weight: 400;
+    color: var(--border-mid);
+    margin-bottom: 1.25rem;
+    letter-spacing: 0.04em;
+  }
+  .feature-icon-wrap {
+    width: 40px; height: 40px;
+    border: 1.5px solid var(--border);
+    border-radius: 5px;
+    display: flex; align-items: center; justify-content: center;
+    margin-bottom: 1rem;
+    color: var(--forest);
+    background: var(--cream);
+  }
+  .feature-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 0.6rem;
+    line-height: 1.2;
+  }
+  .feature-desc {
+    font-size: 0.875rem;
+    color: var(--ink-3);
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  /* ── How it works ───────────────────── */
+  .how-section {
+    padding: 6rem 2.5rem;
+    background: var(--cream);
+    position: relative;
+    overflow: hidden;
+  }
+  .how-section::before {
+    content: 'HOW IT WORKS';
+    position: absolute;
+    top: 3rem; left: 2.5rem;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 7rem;
+    font-weight: 700;
+    color: var(--border);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    pointer-events: none;
+    line-height: 1;
+    opacity: 0.6;
+  }
+  .how-inner {
+    max-width: 72rem;
+    margin: 0 auto;
+    position: relative;
+    z-index: 1;
+  }
+  .how-h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.4rem, 4vw, 3.4rem);
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 3.5rem;
+  }
+  .how-steps {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0;
+  }
+  .how-step {
+    padding: 0 2.5rem 0 0;
+    border-right: 1px solid var(--border);
+    position: relative;
+  }
+  .how-step:last-child { border-right: none; padding-right: 0; }
+  .how-step:not(:first-child) { padding-left: 2.5rem; }
+
+  .how-step-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 4rem;
+    font-weight: 700;
+    color: var(--cream-dark);
+    line-height: 1;
+    margin-bottom: 1.25rem;
+    letter-spacing: -0.02em;
+    -webkit-text-stroke: 1.5px var(--border-mid);
+  }
+  .how-step-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 0.6rem;
+  }
+  .how-step-desc {
+    font-size: 0.85rem;
+    color: var(--ink-3);
+    line-height: 1.7;
+    font-weight: 300;
+  }
+  .how-step-connector {
+    position: absolute;
+    top: 2rem;
+    right: -6px;
+    width: 11px; height: 11px;
+    border-radius: 50%;
+    background: var(--white);
+    border: 1.5px solid var(--border-mid);
+    z-index: 1;
+  }
+  .how-step:last-child .how-step-connector { display: none; }
+
+  /* ── CTA ─────────────────────────────── */
+  .cta-section {
+    background: var(--forest);
+    padding: 6rem 2.5rem;
+    position: relative;
+    overflow: hidden;
+  }
+  .cta-section::before {
+    content: '';
+    position: absolute;
+    top: -50%; right: -10%;
+    width: 500px; height: 500px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.06);
+  }
+  .cta-section::after {
+    content: '';
+    position: absolute;
+    bottom: -30%; right: 5%;
+    width: 320px; height: 320px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.04);
+  }
+  .cta-inner {
+    max-width: 72rem;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: 1.2fr 0.8fr;
+    gap: 4rem;
+    align-items: center;
+    position: relative;
+    z-index: 1;
+  }
+  .cta-h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.6rem, 5vw, 4.2rem);
+    font-weight: 700;
+    color: #fff;
+    line-height: 1.1;
+    margin-bottom: 1rem;
+  }
+  .cta-h2 em {
+    font-style: italic;
+    color: #C8A45A;
+  }
+  .cta-sub {
+    font-size: 0.95rem;
+    color: rgba(255,255,255,0.6);
+    line-height: 1.7;
+    font-weight: 300;
+    margin-bottom: 0;
+  }
+  .cta-right {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+  }
+  .btn-cta-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: #C8A45A;
+    color: var(--forest);
+    padding: 0.95rem 2.25rem;
+    border-radius: 4px;
+    font-weight: 600;
+    font-size: 0.92rem;
+    letter-spacing: 0.02em;
+    text-decoration: none;
+    font-family: 'Outfit', sans-serif;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .btn-cta-primary:hover {
+    background: #D4B070;
+    transform: translateY(-1px);
+  }
+  .btn-cta-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    background: transparent;
+    color: rgba(255,255,255,0.7);
+    padding: 0.95rem 2.25rem;
+    border-radius: 4px;
+    font-weight: 400;
+    font-size: 0.92rem;
+    border: 1.5px solid rgba(255,255,255,0.2);
+    text-decoration: none;
+    font-family: 'Outfit', sans-serif;
+    transition: all 0.2s;
+  }
+  .btn-cta-ghost:hover {
+    border-color: rgba(255,255,255,0.45);
+    color: #fff;
+  }
+  .cta-note {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.35);
+    letter-spacing: 0.02em;
+  }
+
+  /* ── Footer strip ────────────────────── */
+  .footer-strip {
+    background: var(--ink);
+    padding: 1.5rem 2.5rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .footer-logo {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: rgba(255,255,255,0.5);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .footer-copy {
+    font-size: 0.75rem;
+    color: rgba(255,255,255,0.3);
+  }
+
+  /* ── Responsive ──────────────────────── */
+  @media (max-width: 900px) {
+    .hero-inner    { grid-template-columns: 1fr; gap: 3rem; }
+    .hero::after   { display: none; }
+    .features-header { grid-template-columns: 1fr; gap: 1.5rem; }
+    .features-grid { grid-template-columns: 1fr; }
+    .feature-item  { border-right: none; border-bottom: 1px solid var(--border); padding: 1.75rem 0 !important; }
+    .feature-item:last-child { border-bottom: none; }
+    .how-steps     { grid-template-columns: 1fr 1fr; gap: 2.5rem; }
+    .how-step      { border-right: none; padding: 0 !important; }
+    .how-step-connector { display: none; }
+    .how-section::before { font-size: 4rem; }
+    .cta-inner     { grid-template-columns: 1fr; gap: 2.5rem; }
+    .mlp-nav-links { gap: 1rem; }
+  }
+  @media (max-width: 640px) {
+    .hero          { padding: 6rem 1.25rem 4rem; }
+    .features-section,
+    .how-section,
+    .cta-section   { padding: 4rem 1.25rem; }
+    .how-steps     { grid-template-columns: 1fr; }
+    .mlp-nav       { padding: 0 1.25rem; }
+    .mlp-nav-links a.nav-link { display: none; }
+  }
+</style>
+{% endblock %}
+
+{% block navbar %}
+<nav class="mlp-nav">
+  <a href="/" class="nav-logo">
+    <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+      <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+    </svg>
+    E-lib Voice
+  </a>
+  <div class="mlp-nav-links">
+    <a href="#features" class="nav-link">Features</a>
+    <a href="#how"      class="nav-link">How it works</a>
+    <a href="/login/"   class="btn-ghost" style="padding: 0.5rem 1.2rem;">Sign In</a>
+    <a href="/signup/"  class="btn-primary" style="padding: 0.5rem 1.2rem;">Create Account</a>
+  </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+
+<!-- ── HERO ──────────────────────────────────────────── -->
+<section class="hero">
+  <div class="hero-inner">
+
+    <!-- Left: Copy -->
+    <div>
+      <div class="hero-eyebrow">
+        <span class="hero-eyebrow-dot"></span>
+        AI-Powered Voice Library — Now in Beta
+      </div>
+
+      <h1 class="hero-h1">
+        Your Library,<br/>
+        <em>Commanded<br/>by Voice.</em>
+      </h1>
+
+      <p class="hero-sub">
+        Search, listen, and explore thousands of books — completely hands-free.
+        Built for multitaskers, auditory learners, and anyone who loves a good book.
+      </p>
+
+      <div class="hero-ctas">
+        <a href="/signup/" class="btn-primary" style="padding: 0.8rem 2rem; font-size: 0.92rem;">
+          <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+          </svg>
+          Start Listening Free
+        </a>
+        <a href="/login/" class="btn-ghost" style="padding: 0.8rem 2rem; font-size: 0.92rem; background: var(--white);">
+          Sign In
+        </a>
+      </div>
+
+      <div class="hero-trust">
+        <span>No credit card required</span>
+        <span class="hero-trust-divider"></span>
+        <span>Free forever plan</span>
+        <span class="hero-trust-divider"></span>
+        <span>Works in any browser</span>
+      </div>
+    </div>
+
+    <!-- Right: Demo Panel -->
+    <div class="demo-panel">
+      <div class="demo-topbar">
+        <span class="demo-dot" style="background:#E5ADA0;"></span>
+        <span class="demo-dot" style="background:#E5D5A0;"></span>
+        <span class="demo-dot" style="background:#A8C5A0;"></span>
+        <span class="demo-topbar-title">E-lib Voice — Live Demo</span>
+      </div>
+      <div class="demo-body">
+        <!-- Mic / listening bar -->
+        <div class="demo-mic-row">
+          <div class="demo-mic-icon">
+            <svg width="16" height="16" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+            </svg>
+          </div>
+          <div class="demo-wave">
+            <span></span><span></span><span></span>
+            <span></span><span></span><span></span><span></span>
+          </div>
+          <span class="demo-mic-label">Listening</span>
+        </div>
+
+        <!-- Voice command -->
+        <p class="demo-command">Find me books on machine learning</p>
+
+        <!-- Results -->
+        <p class="demo-results-label">Showing 2 of 38 results</p>
+
+        <div class="demo-book">
+          <div class="demo-book-cover" style="background: #1C3A2C;">
+            <svg width="14" height="14" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          </div>
+          <div>
+            <div class="demo-book-title">The Hundred-Page ML Book</div>
+            <div class="demo-book-author">Andriy Burkov · 2019</div>
+          </div>
+          <span class="demo-book-badge">AUDIO</span>
+        </div>
+
+        <div class="demo-book">
+          <div class="demo-book-cover" style="background: #4A3520;">
+            <svg width="14" height="14" fill="none" stroke="rgba(255,255,255,0.7)" stroke-width="1.5" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+          </div>
+          <div>
+            <div class="demo-book-title">Pattern Recognition & ML</div>
+            <div class="demo-book-author">Christopher Bishop · 2006</div>
+          </div>
+          <span class="demo-book-badge">AUDIO</span>
+        </div>
+
+        <div style="margin-top: 0.75rem; text-align: center;">
+          <span style="font-size: 0.72rem; color: var(--ink-4); font-style: italic;">
+            Responding: "Found 38 books. Playing top result…"
+          </span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── FEATURES ──────────────────────────────────────── -->
+<section id="features" class="features-section">
+  <div class="features-inner">
+
+    <div class="features-header">
+      <div>
+        <span class="section-label">What We Offer</span>
+        <h2 class="features-h2">
+          A smarter,<br/>
+          voice‑first<br/>
+          experience.
+        </h2>
+      </div>
+      <p class="features-intro">
+        E-lib Voice isn't just a digital bookshelf with a search bar.
+        It's a fully agentic reading companion that listens, understands,
+        and acts — so you can keep your hands free and your mind open.
+        Every feature is designed around the way readers actually think.
+      </p>
+    </div>
+
+    <div class="features-grid">
+
+      <div class="feature-item">
+        <div class="feature-num">01</div>
+        <div class="feature-icon-wrap">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+          </svg>
+        </div>
+        <h3 class="feature-title">AI Voice Bot</h3>
+        <p class="feature-desc">
+          An agentic assistant that understands natural speech and controls the
+          entire library — search, playback, navigation — without you touching
+          a single key.
+        </p>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-num">02</div>
+        <div class="feature-icon-wrap">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+          </svg>
+        </div>
+        <h3 class="feature-title">Deep Analysis Chatbot</h3>
+        <p class="feature-desc">
+          Ask anything about any book in the library. Powered by RAG and
+          Mistral AI, the chatbot pulls answers directly from the source
+          text — not from the internet.
+        </p>
+      </div>
+
+      <div class="feature-item">
+        <div class="feature-num">03</div>
+        <div class="feature-icon-wrap">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+            <path d="M5 3v4M3 5h4M6 17v4m-2-2h4m5-16l2.286 6.857L21 12l-5.714 2.143L13 21l-2.286-6.857L5 12l5.714-2.143L13 3z"/>
+          </svg>
+        </div>
+        <h3 class="feature-title">Smart Recommendations</h3>
+        <p class="feature-desc">
+          Personalised suggestions that get sharper the more you read.
+          The recommendation engine learns your taste from your listening
+          history, not just your genre.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ── HOW IT WORKS ──────────────────────────────────── -->
+<section id="how" class="how-section">
+  <div class="how-inner">
+    <span class="section-label">The Process</span>
+    <h2 class="how-h2">Four steps to hands-free reading.</h2>
+
+    <div class="how-steps">
+
+      <div class="how-step">
+        <div class="how-step-connector"></div>
+        <div class="how-step-num">01</div>
+        <h4 class="how-step-title">Sign Up</h4>
+        <p class="how-step-desc">
+          Create your account in under a minute and optionally enroll your
+          unique voiceprint for secure voice login.
+        </p>
+      </div>
+
+      <div class="how-step">
+        <div class="how-step-connector"></div>
+        <div class="how-step-num">02</div>
+        <h4 class="how-step-title">Speak</h4>
+        <p class="how-step-desc">
+          Press the mic widget or say <em style="color:var(--forest); font-style:italic;">"Hey Library"</em>
+          to wake the voice bot from anywhere on the site.
+        </p>
+      </div>
+
+      <div class="how-step">
+        <div class="how-step-connector"></div>
+        <div class="how-step-num">03</div>
+        <h4 class="how-step-title">Discover</h4>
+        <p class="how-step-desc">
+          Search by title, author, theme, or mood. Browse AI recommendations
+          and explore the catalogue — all completely hands-free.
+        </p>
+      </div>
+
+      <div class="how-step">
+        <div class="how-step-connector"></div>
+        <div class="how-step-num">04</div>
+        <h4 class="how-step-title">Listen</h4>
+        <p class="how-step-desc">
+          Sit back. The audiobook player starts automatically. Control
+          speed, chapters, and bookmarks entirely by voice.
+        </p>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<!-- ── CTA ───────────────────────────────────────────── -->
+<section class="cta-section">
+  <div class="cta-inner">
+
+    <div>
+      <span class="section-label" style="color: rgba(255,255,255,0.5); border-color: rgba(255,255,255,0.15); background: rgba(255,255,255,0.05);">Get Started Today</span>
+      <h2 class="cta-h2">
+        Ready to let<br/>your library
+        <em>speak to you?</em>
+      </h2>
+      <p class="cta-sub">
+        Join readers who have already gone hands-free.
+        No credit card needed — your first shelf is always free.
+      </p>
+    </div>
+
+    <div class="cta-right">
+      <a href="/signup/" class="btn-cta-primary">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v4M8 23h8"/>
+        </svg>
+        Get Started Free
+      </a>
+      <a href="/login/" class="btn-cta-ghost">Sign In to Your Library</a>
+      <span class="cta-note">Free forever · No credit card required · Cancel anytime</span>
+    </div>
+
+  </div>
+</section>
+
+<!-- ── FOOTER STRIP ──────────────────────────────────── -->
+<footer class="footer-strip">
+  <a href="/" class="footer-logo">
+    <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" viewBox="0 0 24 24">
+      <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+    </svg>
+    E-lib Voice
+  </a>
+  <span class="footer-copy">© 2025 E-lib Voice. All rights reserved.</span>
+</footer>
+
+{% endblock %}

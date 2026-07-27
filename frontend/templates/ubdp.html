@@ -1,0 +1,257 @@
+{% extends "base.html" %}
+{% block title %}Book Details — E-lib Voice{% endblock %}
+{% block page_id %}ubdp{% endblock %}
+{% block nav_links %}
+  <div style="display: flex; align-items: center; gap: 2rem;">
+    <a href="javascript:history.back()" class="nav-link">← Back</a>
+    <a href="/chatbot/"                 class="nav-link">Ask AI about this</a>
+    <a href="/dashboard/"               class="nav-link">Dashboard</a>
+    <button onclick="doLogout()" style="color: #b91c1c; font-size: 0.85rem; font-weight: 500; background: transparent; border: none; cursor: pointer;">Logout</button>
+  </div>
+{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto px-6 py-8">
+
+  <!-- Skeleton loader -->
+  <div id="skeleton" class="flex gap-8 flex-col md:flex-row animate-pulse">
+    <div style="width: 12rem; height: 16rem; background: var(--cream-dark); border-radius: 12px; flex-shrink: 0;"></div>
+    <div class="flex-1 space-y-3">
+      <div style="height: 1rem; background: var(--cream-dark); border-radius: 4px; width: 25%;"></div>
+      <div style="height: 2rem; background: var(--cream-dark); border-radius: 4px; width: 75%;"></div>
+      <div style="height: 1rem; background: var(--cream-dark); border-radius: 4px; width: 50%;"></div>
+      <div style="height: 8rem; background: var(--cream-dark); border-radius: 4px; margin-top: 1rem;"></div>
+    </div>
+  </div>
+
+  <!-- Actual content -->
+  <div id="book-content" class="hidden flex gap-8 flex-col md:flex-row">
+
+    <!-- Cover + actions -->
+    <div class="flex-shrink-0">
+      <div id="cover-wrap" style="width: 12rem; height: 16rem; border-radius: 12px; overflow: hidden; background: var(--cream-dark); border: 1px solid var(--border-mid); box-shadow: var(--shadow-sm);">
+        <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; font-size: 3.75rem; color: var(--ink-4);">📚</div>
+      </div>
+      <div class="mt-4 space-y-2">
+        <button id="btn-read" onclick="startReading()" class="btn-primary" style="width: 100%; justify-content: center; font-size: 0.95rem; padding: 0.6rem;">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+            <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+          Start Reading
+        </button>
+        <button id="btn-save" onclick="toggleSave()" class="btn-ghost" style="width: 100%; justify-content: center; font-size: 0.95rem; padding: 0.6rem;">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z"/>
+          </svg>
+          <span id="save-label">Save to Library</span>
+        </button>
+        <a id="btn-chatbot" href="/chatbot/" class="btn-ghost" style="width: 100%; justify-content: center; font-size: 0.85rem; padding: 0.6rem; text-decoration: none; border: none !important;">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+          </svg>
+          Ask AI About This
+        </a>
+      </div>
+    </div>
+
+    <!-- Book info -->
+    <div class="flex-1 min-w-0">
+      <div class="flex items-center gap-2 mb-3 flex-wrap">
+        <span id="book-genre" style="font-size: 0.75rem; padding: 0.25rem 0.75rem; border-radius: 9999px; background: rgba(28,58,44,0.06); color: var(--forest); border: 1px solid rgba(28,58,44,0.15); font-weight: 500;"></span>
+        <span id="book-lang" style="color: var(--ink-3); font-size: 0.75rem; font-weight: 500;"></span>
+        <span id="book-year" style="color: var(--ink-3); font-size: 0.75rem; font-weight: 500;"></span>
+      </div>
+
+      <h1 id="book-title" style="font-family: 'Cormorant Garamond', serif; font-size: 2.4rem; font-weight: 700; color: var(--ink); margin-bottom: 0.5rem; line-height: 1.1;"></h1>
+      <p id="book-author" style="color: var(--ink-3); font-size: 1.1rem; font-weight: 500; font-family: 'Cormorant Garamond', serif; font-style: italic; margin-bottom: 1.5rem;"></p>
+
+      <!-- Rating + pages -->
+      <div class="flex items-center gap-6 mb-6">
+        <div class="flex items-center gap-2">
+          <div class="flex" id="star-display"></div>
+          <span id="book-rating" style="font-weight: 600; color: var(--ink); margin-left: 0.25rem;"></span>
+          <span id="rating-count" style="color: var(--ink-4); font-size: 0.85rem;"></span>
+        </div>
+        <span id="book-pages" style="color: var(--ink-3); font-size: 0.85rem; display: flex; align-items: center; gap: 0.25rem;">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13"/>
+          </svg>
+        </span>
+      </div>
+
+      <!-- Reading progress (if in progress) -->
+      <div id="reading-progress" class="hidden card" style="padding: 1rem; margin-bottom: 1.5rem;">
+        <div class="flex justify-between" style="font-size: 0.75rem; color: var(--ink-3); font-weight: 500; margin-bottom: 0.25rem;">
+          <span>Your progress</span>
+          <span id="progress-label"></span>
+        </div>
+        <div style="width: 100%; background: var(--cream-dark); border-radius: 9999px; height: 6px;">
+          <div id="progress-bar" style="background: var(--forest); height: 6px; border-radius: 9999px; transition: width 0.3s;" style="width:0%"></div>
+        </div>
+      </div>
+
+      <!-- Description -->
+      <div class="mb-6">
+        <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.25rem; font-weight: 700; color: var(--ink); margin-bottom: 0.5rem;">About this book</h3>
+        <p id="book-desc" style="color: var(--ink-2); line-height: 1.7; font-size: 0.95rem;"></p>
+      </div>
+
+      <!-- Rate this book -->
+      <div class="card" style="padding: 1rem; background: var(--white);">
+        <h3 style="font-family: 'Cormorant Garamond', serif; font-size: 1.1rem; font-weight: 700; color: var(--ink); margin-bottom: 0.75rem;">Rate this book</h3>
+        <div class="flex gap-2" id="star-input">
+          {% for i in "12345" %}
+          <button
+            class="text-3xl star-input-btn"
+            style="color: var(--border-mid); transition: color 0.15s; background: transparent; border: none; cursor: pointer; transform: translateY(-2px);"
+            onmouseover="this.style.color='var(--gold)'"
+            onmouseout="if(this.dataset.active !== 'true'){this.style.color='var(--border-mid)'}else{this.style.color='var(--gold)'}"
+            data-val="{{ forloop.counter }}"
+            onclick="rateBook({{ forloop.counter }})">★</button>
+          {% endfor %}
+        </div>
+        <p id="rate-msg" class="hidden" style="font-size: 0.75rem; color: var(--ink-3); font-weight: 500; margin-top: 0.5rem;"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let bookId, isSaved = false;
+
+// Voice bot context — exposes book ID so voice bot knows what book user is viewing
+window._pageContext = () => ({
+    book_id:           bookId,
+    selected_book_id:  bookId,
+    book_title:        document.getElementById("book-title")?.textContent || "",
+});
+
+document.addEventListener("DOMContentLoaded", async () => {
+    if (!Auth.requireAuth()) return;
+
+    // Extract book ID from /book/<id>/
+    const parts = window.location.pathname.split("/").filter(Boolean);
+    bookId      = parseInt(parts[1]);
+
+    if (!bookId) { window.location.href = "/search/"; return; }
+
+    await loadBook();
+    await loadReadingProgress();
+    checkIfSaved();
+});
+
+async function loadBook() {
+    const res = await Auth.api("GET", `/api/books/${bookId}/`);
+    if (!res || res.status === 404) { window.location.href = "/search/"; return; }
+
+    const b = await res.json();
+
+    document.getElementById("book-title").textContent   = b.title;
+    document.getElementById("book-author").textContent  = b.author || "";
+    document.getElementById("book-desc").textContent    = b.description || "No description available.";
+    document.getElementById("book-genre").textContent   = b.genre?.name || "";
+    document.getElementById("book-lang").textContent    = b.language ? `• ${b.language}` : "";
+    document.getElementById("book-year").textContent    = b.published_year ? `• ${b.published_year}` : "";
+    document.getElementById("book-rating").textContent  = b.average_rating?.toFixed(1) || "0.0";
+    document.getElementById("rating-count").textContent = `(${b.rating_count || 0} ratings)`;
+    document.getElementById("book-pages").innerHTML     = b.total_pages
+        ? `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13"/></svg>${b.total_pages} pages`
+        : "";
+
+    // Stars display
+    const avgRating = b.average_rating || 0;
+    document.getElementById("star-display").innerHTML = [1,2,3,4,5].map(i =>
+        `<span style="font-size: 1.1rem; color: ${i <= Math.round(avgRating) ? 'var(--gold)' : 'var(--border-mid)'};">★</span>`
+    ).join("");
+
+    // Cover
+    if (b.cover_image) {
+        document.getElementById("cover-wrap").innerHTML =
+            `<img src="${b.cover_image}" style="width: 100%; height: 100%; object-fit: cover;" alt="${b.title}"/>`;
+    }
+
+    // Show content, hide skeleton
+    document.getElementById("skeleton").classList.add("hidden");
+    document.getElementById("book-content").classList.remove("hidden");
+
+    // Update chatbot link with book context
+    document.getElementById("btn-chatbot").href = `/chatbot/`;
+    window._chatbotBookTitle = b.title;
+}
+
+async function loadReadingProgress() {
+    const res  = await Auth.api("GET", "/api/books/history/");
+    if (!res) return;
+    const hist = await res.json();
+    const mine = hist.find(h => h.book.id === bookId);
+    if (mine && mine.progress_percent > 0) {
+        document.getElementById("reading-progress").classList.remove("hidden");
+        document.getElementById("progress-label").textContent = `${Math.round(mine.progress_percent)}%`;
+        document.getElementById("progress-bar").style.width   = `${mine.progress_percent}%`;
+        // Update button label if in progress
+        if (!mine.completed) {
+            document.getElementById("btn-read").innerHTML = `
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"/>
+                  <path d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                </svg>
+                Continue Reading`;
+        }
+    }
+}
+
+async function checkIfSaved() {
+    const res  = await Auth.api("GET", "/api/books/saved/");
+    if (!res) return;
+    const data = await res.json();
+    isSaved = data.some(s => s.book.id === bookId);
+    updateSaveButton();
+}
+
+function updateSaveButton() {
+    const label = document.getElementById("save-label");
+    if (label) label.textContent = isSaved ? "✓ Saved" : "Save to Library";
+}
+
+function startReading() {
+    window.location.href = `/book/${bookId}/read/`;
+}
+
+async function toggleSave() {
+    const res  = await Auth.api("POST", `/api/books/${bookId}/save/`);
+    const data = await res.json();
+    isSaved = data.saved;
+    updateSaveButton();
+}
+
+async function rateBook(value) {
+    const res = await Auth.api("POST", `/api/books/${bookId}/rate/`, { rating: value });
+    if (res.ok) {
+        document.querySelectorAll(".star-input-btn").forEach((btn, i) => {
+            const isActive = i < value;
+            btn.dataset.active = isActive ? "true" : "false";
+            btn.style.color = isActive ? "var(--gold)" : "var(--border-mid)";
+        });
+        const msg = document.getElementById("rate-msg");
+        msg.textContent = `You rated this ${value} star${value > 1 ? "s" : ""}`;
+        msg.classList.remove("hidden");
+    }
+}
+
+function doLogout() {
+    const refresh = Auth.getRefresh();
+    if (refresh) fetch("/api/users/logout/", {
+        method:"POST", headers: Auth.headers(),
+        body: JSON.stringify({ refresh })
+    }).catch(()=>{});
+    Auth.clear();
+    window.location.href = "/login/";
+}
+
+// Voice bot events
+window.addEventListener("vb:save", e => {
+    if (e.detail?.book_id == bookId) toggleSave();
+});
+</script>
+{% endblock %}
